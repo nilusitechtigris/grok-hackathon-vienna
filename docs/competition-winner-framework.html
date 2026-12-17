@@ -1,0 +1,333 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Competition winner framework</title>
+<meta name="claude:search" content="A one-page hackathon playbook drawn as an eight-step staircase up to a winner's podium with a trophy. It covers decoding the brief and the jury's plus points, planning and parallel work, dev and AI setup with project files, skills and MCPs, short build loops, deployment with a QR code, URL setup and presentation prep. Cobalt and gold championship style with step cards, a jury scorecard, the event-day timeline and a list of what teams usually miss. Also known as a hackathon winning strategy or cheat sheet.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,400..900&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;
+--bg:light-dark(#ffffff,#0a0c19);--ink:light-dark(#0b1030,#eef0ff);--muted:light-dark(#4a5170,#aab1d8);
+--field:light-dark(#2236f5,#1c2ccc);--tint:light-dark(#eef1ff,#11163a);--card:light-dark(#ffffff,#121733);
+--line:light-dark(#d8ddf6,#272e5c);--blue:light-dark(#1a2bd6,#9db0ff);--gold:#ffc93c;--goldtx:light-dark(#8a5d00,#ffd66b);--dark:#0b1030}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+::selection{background:var(--gold);color:var(--dark)}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Archivo,"Helvetica Neue",Arial,sans-serif;overflow-x:clip}
+h1,h2,h3{font-stretch:125%;font-weight:800;line-height:1.05;margin:0}
+h1{font-size:clamp(34px,5.2vw,52px)}
+h2{font-size:clamp(26px,3.4vw,36px)}
+h3{font-size:20px}
+p{margin:0}
+code{font-size:.92em;overflow-wrap:anywhere}
+.band{padding-block:clamp(28px,4vw,64px);padding-left:max(5vw,16px,env(safe-area-inset-left,0px));padding-right:max(5vw,16px,env(safe-area-inset-right,0px))}
+.wrap{max-width:1240px;margin:0 auto}
+.hero{background:var(--field);color:#fff}
+.hero .wrap{display:grid;gap:28px;align-items:end}
+@media(min-width:1240px){.hero .wrap{grid-template-columns:minmax(0,5fr) minmax(0,7fr)}}
+.where{font-weight:600;opacity:.9;margin-bottom:18px}
+.lede{font-size:18px;max-width:34em;margin-top:18px;opacity:.95}
+.facts{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,170px),1fr));gap:12px;margin-top:26px}
+.facts div{border-top:2px solid rgba(255,255,255,.45);padding-top:10px;font-size:15px}
+.facts b{display:block;font-stretch:125%;font-size:20px;line-height:1.15}
+#stairs{width:100%;height:auto;max-height:58vh;display:block}
+#stairs .lbl{font:700 21px Archivo,Arial,sans-serif}
+@media(max-width:699px){#stairs .lbl{display:none}}
+.head{display:flex;flex-wrap:wrap;gap:8px 24px;align-items:baseline;justify-content:space-between;margin-bottom:26px}
+.head p{color:var(--muted);max-width:40em}
+.steps{display:grid;gap:18px}
+@media(min-width:700px){.steps{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(min-width:1180px){.steps{grid-template-columns:repeat(4,minmax(0,1fr))}}
+.step{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:22px;display:flex;flex-direction:column;gap:12px}
+.top{display:flex;gap:12px;align-items:center}
+.n{flex:none;width:44px;height:44px;border-radius:50%;background:var(--gold);color:var(--dark);display:grid;place-items:center;font-weight:900;font-size:21px;font-stretch:125%}
+.rule{font-weight:700;color:var(--blue)}
+.step ul{margin:0;padding-left:20px}
+.step li{margin-block:5px}
+.done{margin-top:auto;display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:6px 8px;align-items:center;border-top:1px dashed var(--line);padding-top:12px;font-size:15px}
+.done svg{width:18px;height:18px}
+.done b{color:var(--goldtx)}
+.what{grid-column:1/-1;grid-row:2}
+.when{grid-column:3;grid-row:1;font-weight:700;font-size:14px;background:var(--tint);color:var(--blue);padding:3px 10px;border-radius:99px;white-space:nowrap}
+.when,.miles time,.ticks,.facts b{font-variant-numeric:tabular-nums}
+.win{background:var(--field);border-color:var(--field);color:#fff}
+.win .rule,.win .done b{color:var(--gold)}
+.win .done{border-color:rgba(255,255,255,.35)}
+.win .when{background:rgba(255,255,255,.16);color:#fff}
+.tint{background:var(--tint)}
+.jury{display:grid;gap:32px}
+@media(min-width:900px){.jury{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}}
+.rank{list-style:none;margin:18px 0 0;padding:0;display:grid;gap:10px}
+.rank li{display:grid;grid-template-columns:44px minmax(0,1fr);gap:14px;align-items:center;background:var(--card);border:1px solid var(--line);border-radius:14px;padding:12px 16px}
+.rank span{font-weight:900;font-size:28px;font-stretch:125%;color:var(--blue)}
+.rank li:first-child{background:var(--field);border-color:var(--field);color:#fff}
+.rank li:first-child span{color:var(--gold)}
+.note{font-size:14px;color:var(--muted);margin-top:12px}
+.chips{display:flex;flex-wrap:wrap;gap:8px;margin:16px 0 18px}
+.chips span{background:var(--card);border:1px solid var(--line);border-radius:99px;padding:6px 14px;font-weight:700;font-size:15px}
+.plus{display:grid;gap:12px;margin:0;padding-left:20px}
+.bar{display:flex;height:58px;border-radius:14px;overflow:hidden;margin-top:22px;font-weight:700;font-size:14px}
+.bar div{display:flex;align-items:center;padding:0 10px;white-space:nowrap;overflow:hidden}
+.ticks{position:relative;height:20px;font-size:13px;color:var(--muted);margin-top:6px}
+.ticks span{position:absolute;left:var(--at);transform:translateX(-50%)}
+.ticks span:first-child{transform:none}
+.ticks span:last-child{left:auto;right:0;transform:none}
+@media(max-width:599px){.bar .sm{font-size:0;padding:0}.bar .xl{display:none}.bar div{padding:0 8px}}
+.miles{list-style:none;padding:0;margin:22px 0 0;display:grid;gap:10px 24px;grid-template-columns:repeat(auto-fit,minmax(min(100%,250px),1fr))}
+.miles li{display:flex;gap:12px;align-items:baseline}
+.miles time{flex:none;width:52px;font-weight:800;font-stretch:115%}
+.miles .ours time{color:var(--blue)}
+.miles em{font-style:normal;font-size:13px;font-weight:700;color:var(--blue);background:var(--tint);border-radius:99px;padding:1px 8px;white-space:nowrap}
+.miss{display:grid;gap:18px;grid-template-columns:repeat(auto-fit,minmax(min(100%,260px),1fr));margin-top:22px}
+.miss div{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:20px}
+.miss h3{margin-bottom:8px;display:flex;gap:10px;align-items:center}
+.miss svg{flex:none;width:26px;height:26px}
+footer{background:var(--field);color:#fff;font-size:14px}
+footer .wrap{display:flex;flex-wrap:wrap;gap:8px 24px;justify-content:space-between}
+@media print{body{-webkit-print-color-adjust:exact;print-color-adjust:exact}.step,.rank li,.miss div{break-inside:avoid}}
+</style>
+</head>
+<body>
+
+<header class="band hero">
+  <div class="wrap">
+    <div>
+      <p class="where">Grok Build Hackathon Vienna · Fri 18 Dec 2026 · WU Library &amp; Learning Center</p>
+      <h1>Eight steps from brief to podium</h1>
+      <p class="lede">Our system for one build day: understand what the jury rewards, plan in parallel lanes, ship a working agent in short loops, put it on every judge's phone, and give them a moment they remember.</p>
+      <div class="facts">
+        <div><b>12:00–18:00</b>build window</div>
+        <div><b>Teams of up to 4</b>locked at 12:00</div>
+        <div><b>€1,500 + €1,000</b>Best overall agent and Imploa's Beyond the Terminal</div>
+      </div>
+    </div>
+    <svg id="stairs" viewBox="0 0 1000 640" role="img" aria-label="A staircase of eight steps rising to a gold podium with a trophy: 1 Decode, 2 Plan, 3 Dev setup, 4 AI setup, 5 Loops, 6 Deploy, 7 URL, 8 Present"></svg>
+  </div>
+</header>
+
+<main>
+<section class="band">
+  <div class="wrap">
+    <div class="head">
+      <h2>The eight steps</h2>
+      <p>Each step has a clear finish line. If one isn't done by its time, cut scope, not quality.</p>
+    </div>
+    <div class="steps">
+
+      <article class="step">
+        <div class="top"><span class="n">1</span><h3>Understand the task</h3></div>
+        <p class="rule">Win the jury before writing code.</p>
+        <ul>
+          <li>Read the rules like a contract. "No pitch decks, just agents that work" means the live demo is the pitch.</li>
+          <li>Map the plus points: sponsor tools used where they do real work, and a problem the judges and sponsors live with themselves. Imploa runs client projects every day.</li>
+          <li>At 10:00, ask each sponsor booth what would impress them, and ask the organizers what may be prepared before 12:00.</li>
+          <li>Pick one user, one painful job, and one moment where the agent does it end to end.</li>
+        </ul>
+        <p class="done"><svg viewBox="0 0 20 20"><circle cx="10" cy="10" r="9" fill="var(--gold)"/><path d="M5.5 10.5l3 3 6-7" fill="none" stroke="#0b1030" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg><b>Done when</b><span class="what">the team agrees on a one-sentence problem and the tracks it targets.</span><span class="when">by 12:00</span></p>
+      </article>
+
+      <article class="step">
+        <div class="top"><span class="n">2</span><h3>Development plan</h3></div>
+        <p class="rule">Plan the day backwards from the demo.</p>
+        <ul>
+          <li>Write the 3-minute demo script first. A feature that isn't in it gets cut.</li>
+          <li>Features in three bins: must (the happy path), should (the wow moment), could (only if you're ahead).</li>
+          <li>Parallel lanes for up to 4 people: agent and Grok, workspace UI, integrations, and story with QA. Agree the API shapes and mock data in the first 20 minutes so nobody waits on anyone.</li>
+          <li>A time plan with fixed loop ends, the freeze at 16:30 and submission at 17:30. One person owns the clock.</li>
+        </ul>
+        <p class="done"><svg viewBox="0 0 20 20"><circle cx="10" cy="10" r="9" fill="var(--gold)"/><path d="M5.5 10.5l3 3 6-7" fill="none" stroke="#0b1030" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg><b>Done when</b><span class="what">a shared board shows every task with an owner and a loop.</span><span class="when">by 12:20</span></p>
+      </article>
+
+      <article class="step">
+        <div class="top"><span class="n">3</span><h3>Dev system setup</h3></div>
+        <p class="rule">Zero friction from laptop to live URL.</p>
+        <ul>
+          <li>Grok Build (CLI and app), Claude Code, and GitHub with a private repo and no-reply commits.</li>
+          <li>A Cloudflare tunnel for an instant public URL; Vercel or Cloudflare for hosting.</li>
+          <li>Secrets live in the Keychain or a git-ignored <code>.env.local</code>, and gitleaks scans every commit and push.</li>
+          <li>Repo skeleton: README, <code>env.example</code>, and <code>scripts/setup.sh</code>, so every teammate starts the same way.</li>
+        </ul>
+        <p class="done"><svg viewBox="0 0 20 20"><circle cx="10" cy="10" r="9" fill="var(--gold)"/><path d="M5.5 10.5l3 3 6-7" fill="none" stroke="#0b1030" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg><b>Done when</b><span class="what">"hello world" is deployed and opened on a phone.</span><span class="when">by 12:30</span></p>
+      </article>
+
+      <article class="step">
+        <div class="top"><span class="n">4</span><h3>AI system setup</h3></div>
+        <p class="rule">Give every agent the same brain.</p>
+        <ul>
+          <li>One <code>AGENTS.md</code> that Grok, Cursor and Claude all read (<code>CLAUDE.md</code> imports it). It holds the goal, user, stack, demo script, hard rules and who owns which lane.</li>
+          <li>Shared skills in the repo: pstack (<code>/poteto-mode</code>, <code>/architect</code>, <code>/thermos</code>, <code>/deslop</code>) keeps code small and verified; impeccable (<code>/impeccable critique</code>, <code>polish</code>) checks every UI edit for design slop.</li>
+          <li>MCP servers for the sponsor tools (Apify, Olostep, Daytona) plus GitHub, connected in Grok Build and Claude Code before the first loop.</li>
+          <li>Grok via api.x.ai with web search, X search and code execution; Langfuse tracing from minute one; three to five golden demo inputs, re-run every loop.</li>
+        </ul>
+        <p class="done"><svg viewBox="0 0 20 20"><circle cx="10" cy="10" r="9" fill="var(--gold)"/><path d="M5.5 10.5l3 3 6-7" fill="none" stroke="#0b1030" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg><b>Done when</b><span class="what">one real agent run on a golden input shows up in Langfuse.</span><span class="when">by 13:00</span></p>
+      </article>
+
+      <article class="step">
+        <div class="top"><span class="n">5</span><h3>Solution iterations</h3></div>
+        <p class="rule">Many short loops, each one usable.</p>
+        <ul>
+          <li>45 to 75 minute loops: build, deploy, test on a phone, write down what broke.</li>
+          <li>Loop 1 is ugly but end to end. Loop 2 adds the real agent, loop 3 the wow moment, loop 4 recovery and polish.</li>
+          <li>The main branch is always ready to demo; risky ideas live on a branch.</li>
+          <li>Cut features, never the happy path.</li>
+        </ul>
+        <p class="done"><svg viewBox="0 0 20 20"><circle cx="10" cy="10" r="9" fill="var(--gold)"/><path d="M5.5 10.5l3 3 6-7" fill="none" stroke="#0b1030" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg><b>Done when</b><span class="what">at the feature freeze, the latest loop is the demo.</span><span class="when">12:30–16:30</span></p>
+      </article>
+
+      <article class="step">
+        <div class="top"><span class="n">6</span><h3>Deployment</h3></div>
+        <p class="rule">Reachable by everyone in the room.</p>
+        <ul>
+          <li>A public HTTPS URL, a mobile-first layout, and no login wall for judges.</li>
+          <li>A QR code on the demo screen and on a printed card on the table.</li>
+          <li>Phone connection: a judge scans the code and joins live, and their input drives the agent.</li>
+          <li>Seeded demo data, so the first screen never looks empty.</li>
+        </ul>
+        <p class="done"><svg viewBox="0 0 20 20"><circle cx="10" cy="10" r="9" fill="var(--gold)"/><path d="M5.5 10.5l3 3 6-7" fill="none" stroke="#0b1030" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg><b>Done when</b><span class="what">a stranger's phone on mobile data completes the whole journey.</span><span class="when">from loop 1</span></p>
+      </article>
+
+      <article class="step">
+        <div class="top"><span class="n">7</span><h3>URL setup</h3></div>
+        <p class="rule">The link is the front door.</p>
+        <ul>
+          <li>A short, memorable name, used everywhere: URL, repo, title screen.</li>
+          <li>A link preview with title, one-line value and image, so it looks right in every chat it's shared in.</li>
+          <li>The top of the README: live URL, a 30-second video, sponsor tools used, how to run it.</li>
+          <li>QR code, README and submission all point to the same live build.</li>
+        </ul>
+        <p class="done"><svg viewBox="0 0 20 20"><circle cx="10" cy="10" r="9" fill="var(--gold)"/><path d="M5.5 10.5l3 3 6-7" fill="none" stroke="#0b1030" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg><b>Done when</b><span class="what">a judge can type the URL from memory.</span><span class="when">by 17:30</span></p>
+      </article>
+
+      <article class="step win">
+        <div class="top"><span class="n">8</span><h3>Presentation preparation</h3></div>
+        <p class="rule">Make them feel it, then remember it.</p>
+        <ul>
+          <li>Tell the user journey as a story: who they are, the pain, the live agent run, the result, and the impact in time or money, with numbers from Langfuse.</li>
+          <li>The interactive twist: a judge scans the QR code and their own input becomes the agent's task, live on screen.</li>
+          <li>A keepsake: the agent hands each judge something to keep, such as a preview link or a report.</li>
+          <li>Show one failure and the recovery. That proves autonomy. Rehearse 3 minutes three times, then end on one sentence and the URL.</li>
+        </ul>
+        <p class="done"><svg viewBox="0 0 20 20"><circle cx="10" cy="10" r="9" fill="var(--gold)"/><path d="M5.5 10.5l3 3 6-7" fill="none" stroke="#0b1030" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg><b>Done when</b><span class="what">the rehearsal runs under 3 minutes, recovery included.</span><span class="when">17:00–18:00</span></p>
+      </article>
+
+    </div>
+  </div>
+</section>
+
+<section class="band tint">
+  <div class="wrap jury">
+    <div>
+      <h2>What the jury will score</h2>
+      <ol class="rank">
+        <li><span>1</span><p><b>It works, live.</b> The agent does the job end to end in front of them.</p></li>
+        <li><span>2</span><p><b>A real problem,</b> ideally one the judges or sponsors have themselves.</p></li>
+        <li><span>3</span><p><b>Sponsor tech, used deeply:</b> visible in the product and named in the README.</p></li>
+        <li><span>4</span><p><b>Memorability:</b> the moment they still talk about over dinner.</p></li>
+        <li><span>5</span><p><b>Polish and reach:</b> it opens on their phone, fast, with no login.</p></li>
+      </ol>
+      <p class="note">The criteria aren't published yet, so this ranking is our estimate. Confirm it with the organizers at 10:00.</p>
+    </div>
+    <div>
+      <h2>Plus points to collect</h2>
+      <div class="chips"><span>Grok models</span><span>Grok Build</span><span>Grok Bot</span><span>Mazed</span><span>Daytona</span><span>Langfuse</span><span>Apify</span><span>Olostep</span></div>
+      <ul class="plus">
+        <li>Use each sponsor tool where it does real work, then name it on screen and in the README.</li>
+        <li>Build something a sponsor could use tomorrow. For Imploa, that's a team running a client project with its agents, no terminal needed.</li>
+        <li>Show traces and cost next to the result. Proof beats claims.</li>
+        <li>Spend the on-site credits. The organizers' own words: "Spend them all."</li>
+      </ul>
+    </div>
+  </div>
+</section>
+
+<section class="band">
+  <div class="wrap">
+    <h2>The day at a glance</h2>
+    <div class="bar" role="img" aria-label="Schedule from 10:00 to 21:00: doors 10 to 12, build 12 to 18, judging and food 18 to 19:30, winners and demos 19:30 to 20:30, networking 20:30 to 21:00">
+      <div style="width:18.2%;background:var(--tint);color:var(--blue)">Doors<span class="xl">&nbsp;and decode</span></div>
+      <div style="width:54.5%;background:var(--field);color:#fff">Build · 12:00–18:00</div>
+      <div class="sm" style="width:13.6%;background:var(--gold);color:#0b1030">Judging</div>
+      <div class="sm" style="width:9.1%;background:#e0a400;color:#0b1030">Demos</div>
+      <div class="sm" style="width:4.6%;background:var(--line)"></div>
+    </div>
+    <div class="ticks" aria-hidden="true"><span style="--at:0%">10:00</span><span style="--at:18.18%">12:00</span><span style="--at:45.45%">15:00</span><span style="--at:72.73%">18:00</span><span>21:00</span></div>
+    <ul class="miles">
+      <li><time>10:00</time><span>Doors open: credits, keys, team</span></li>
+      <li><time>12:00</time><span>Build starts and teams lock</span></li>
+      <li class="ours"><time>12:20</time><span>Plan, lanes and owners agreed <em>our plan</em></span></li>
+      <li class="ours"><time>12:30</time><span>Hello world live on a phone <em>our plan</em></span></li>
+      <li class="ours"><time>13:00</time><span>First traced agent run <em>our plan</em></span></li>
+      <li class="ours"><time>15:00</time><span>Mentor test of the current loop <em>our plan</em></span></li>
+      <li class="ours"><time>16:30</time><span>Feature freeze <em>our plan</em></span></li>
+      <li class="ours"><time>17:00</time><span>Record the backup video <em>our plan</em></span></li>
+      <li class="ours"><time>17:30</time><span>Submit: repo, README, URL <em>our plan</em></span></li>
+      <li><time>18:00</time><span>Build ends; judging and food</span></li>
+      <li><time>19:30</time><span>Winners announced and demos</span></li>
+      <li><time>20:30</time><span>Networking until 21:00</span></li>
+    </ul>
+  </div>
+</section>
+
+<section class="band tint">
+  <div class="wrap">
+    <div class="head">
+      <h2>What's missing from most plans</h2>
+      <p>These four add almost no build time, and they decide close calls.</p>
+    </div>
+    <div class="miss">
+      <div><h3><svg viewBox="0 0 26 26"><circle cx="13" cy="13" r="12" fill="var(--field)"/><path d="M8 9.5h7a3 3 0 0 1 0 6H9m0 0l2.5-2.5M9 15.5l2.5 2.5" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>A plan B for the demo</h3><p>Record the backup video at 17:00. Keep seeded data and a phone hotspot ready: Wi-Fi shared by 300 people fails at the worst moment.</p></div>
+      <div><h3><svg viewBox="0 0 26 26"><circle cx="13" cy="13" r="12" fill="var(--field)"/><circle cx="13" cy="10" r="3.2" fill="#fff"/><path d="M7 19.5c1-3.4 3.3-5 6-5s5 1.6 6 5" fill="#fff"/></svg>Mentors as early judges</h3><p>Mentors and sponsor booths are in the room. Show them your current loop around 15:00 and fix whatever confuses them. That's free jury feedback.</p></div>
+      <div><h3><svg viewBox="0 0 26 26"><circle cx="13" cy="13" r="12" fill="var(--field)"/><path d="M8.5 7.5h6l3 3v8h-9z" fill="#fff"/><path d="M10.5 13.5h5M10.5 16h5" stroke="var(--field)" stroke-width="1.5"/></svg>The submission pack</h3><p>Make the repo public only after a full gitleaks scan. Include a README with the live URL, the video, the sponsor tools and every teammate. Finish by 17:45, not 17:59.</p></div>
+      <div><h3><svg viewBox="0 0 26 26"><circle cx="13" cy="13" r="12" fill="var(--field)"/><rect x="8" y="12" width="10" height="7.5" rx="1.5" fill="#fff"/><path d="M10 12V9.8a3 3 0 0 1 6 0V12" fill="none" stroke="#fff" stroke-width="2"/></svg>Keys never on screen</h3><p>Projectors and photos leak API keys. Keep them in the Keychain or <code>.env.local</code>, never in chat, slides or terminal output, and rotate them after the event.</p></div>
+    </div>
+  </div>
+</section>
+</main>
+
+<footer class="band">
+  <div class="wrap">
+    <span>Competition winner framework · Grok Build Hackathon Vienna, 18 Dec 2026</span>
+    <span>Event facts come from the official event page. Anything marked as our plan or estimate is ours.</span>
+  </div>
+</footer>
+
+<script>
+{
+  const svg = document.getElementById('stairs');
+  const names = ['Decode', 'Plan', 'Dev setup', 'AI setup', 'Loops', 'Deploy', 'URL', 'Present'];
+  const G = 610, W = 100, D = 18, GAP = 14, X0 = 24;
+  let s = '<defs><linearGradient id="cup" x1="0" x2="1"><stop offset="0" stop-color="#ffe7a1"/><stop offset="1" stop-color="#e9a90f"/></linearGradient></defs>';
+  s += `<rect x="0" y="${G}" width="1000" height="4" fill="#fff" opacity=".3"/>`;
+  names.forEach((n, i) => {
+    const x = X0 + i * (W + GAP), h = 64 + i * 46, t = G - h, last = i === names.length - 1;
+    const front = last ? '#ffc93c' : '#ffffff', top = last ? '#ffe49c' : '#e2e7ff', side = last ? '#d39a12' : '#b4bfff';
+    const num = last ? '#0b1030' : '#2236f5', cx = x + W / 2;
+    s += `<rect x="${x + 10}" y="${G - 3}" width="${W + D + 24}" height="10" rx="5" fill="#000" opacity=".22"/>`;
+    s += `<polygon points="${x + W},${t} ${x + W + D},${t - D} ${x + W + D},${G - D} ${x + W},${G}" fill="${side}"/>`;
+    s += `<polygon points="${x},${t} ${x + D},${t - D} ${x + W + D},${t - D} ${x + W},${t}" fill="${top}"/>`;
+    s += `<rect x="${x}" y="${t}" width="${W}" height="${h}" fill="${front}"/>`;
+    s += `<line x1="${x}" y1="${t}" x2="${x + W}" y2="${t}" stroke="#fff" stroke-width="2"/>`;
+    s += `<text x="${cx}" y="${t + Math.min(58, h - 10)}" text-anchor="middle" font-family="Archivo,Arial,sans-serif" font-weight="900" font-size="50" fill="${num}">${i + 1}</text>`;
+    if (last) {
+      s += `<text class="lbl" x="${cx}" y="${t + 100}" text-anchor="middle" fill="#0b1030">${n}</text>`;
+      const c = cx + D / 2, b = t - D;
+      s += `<rect x="${c - 36}" y="${b - 16}" width="72" height="16" rx="3" fill="#b98100"/>`;
+      s += `<rect x="${c - 8}" y="${b - 52}" width="16" height="36" fill="#d39a12"/>`;
+      s += `<path d="M${c - 44} ${b - 132} H${c + 44} Q${c + 44} ${b - 62} ${c} ${b - 54} Q${c - 44} ${b - 62} ${c - 44} ${b - 132} Z" fill="url(#cup)"/>`;
+      s += `<path d="M${c - 42} ${b - 120} C${c - 82} ${b - 120} ${c - 76} ${b - 74} ${c - 34} ${b - 80} M${c + 42} ${b - 120} C${c + 82} ${b - 120} ${c + 76} ${b - 74} ${c + 34} ${b - 80}" fill="none" stroke="#ffc93c" stroke-width="8" stroke-linecap="round"/>`;
+      s += `<path d="M${c - 30} ${b - 122} Q${c - 32} ${b - 82} ${c - 10} ${b - 66}" fill="none" stroke="#fff" stroke-width="5" stroke-linecap="round" opacity=".7"/>`;
+      [[c - 96, b - 150, 10], [c + 88, b - 168, 13], [c + 70, b - 70, 8]].forEach(([sx, sy, r]) => {
+        s += `<path d="M${sx} ${sy - r} L${sx + r * .28} ${sy - r * .28} L${sx + r} ${sy} L${sx + r * .28} ${sy + r * .28} L${sx} ${sy + r} L${sx - r * .28} ${sy + r * .28} L${sx - r} ${sy} L${sx - r * .28} ${sy - r * .28} Z" fill="#fff"/>`;
+      });
+    } else {
+      s += `<text class="lbl" x="${cx + D / 2}" y="${t - D - 14}" text-anchor="middle" fill="#fff">${n}</text>`;
+    }
+  });
+  svg.innerHTML = s;
+}
+</script>
+</body>
+</html>
