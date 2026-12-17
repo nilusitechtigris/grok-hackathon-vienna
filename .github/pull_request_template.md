@@ -1,3 +1,6 @@
+## Demo beat this serves
+<!-- Name the beat from docs/demo-script.md. No beat, no PR. -->
+
 ## What changed
 
 ## How I verified it

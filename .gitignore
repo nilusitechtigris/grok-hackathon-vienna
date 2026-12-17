@@ -23,3 +23,6 @@ build/
 .next/
 .vercel/
 *.log
+
+# Agent sandbox hand-off bundles
+.sandbox/

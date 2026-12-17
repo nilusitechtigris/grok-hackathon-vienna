@@ -23,6 +23,11 @@ echo "Agents"
 if command -v claude >/dev/null 2>&1; then ok claude; else opt claude "optional: npm i -g @anthropic-ai/claude-code"; fi
 if command -v grok >/dev/null 2>&1; then ok grok; else opt grok "curl -fsSL https://x.ai/cli/unified/install.sh | bash"; fi
 
+echo "Sandboxes"
+if command -v docker >/dev/null 2>&1 && docker info >/dev/null 2>&1; then ok "docker (running)"
+elif command -v docker >/dev/null 2>&1; then opt docker "installed but not running: open Docker.app"
+else opt docker "optional, for local agent sandboxes: install Docker Desktop and open it once"; fi
+
 echo "pstack ($PSTACK_REF)"
 if command -v grok >/dev/null 2>&1; then
   if grok plugin list 2>/dev/null | grep -q pstack; then

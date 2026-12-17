@@ -2,6 +2,7 @@
 
 Our shared starting point for 18 Dec 2026. Everyone works from the same agent rules, skills and tools, so Grok, Claude and Cursor behave the same for every teammate.
 
+**Start here: [`docs/demo-script.md`](docs/demo-script.md).** We build backwards from the 3-minute demo, and a feature that isn't in it doesn't get built.
 **Plan on one page:** [`docs/competition-winner-framework.html`](docs/competition-winner-framework.html) · **Details:** [`docs/team-playbook.md`](docs/team-playbook.md)
 
 ## Setup (5 minutes)
@@ -30,6 +31,7 @@ Then open `claude` in the repo once, trust the folder and accept the pstack plug
 uv run --env-file .env.local smoke/smoke_xai.py   # check the xAI key, list the models it unlocks
 npx impeccable@4.13.16 detect docs/               # design-slop scan
 gitleaks git -v .                                 # secret scan before any push
+scripts/sandbox.sh fix-board grok                 # Grok + pstack in Docker; work returns as branch sandbox/fix-board
 ```
 
 ## Credits

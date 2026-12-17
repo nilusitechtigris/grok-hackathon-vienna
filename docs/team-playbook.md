@@ -25,7 +25,7 @@ uv run --env-file .env.local smoke/smoke_xai.py
 1. Lock the screen every time you stand up.
 2. Keys live in the Keychain or in `.env.local`, never in tracked files. Never show a key on screen: no `cat .env*` or `env` while you're sharing.
 3. Every commit and push gets a secret scan. Keep the repo private until submission, then run `gitleaks git -v .` on the full history before making it public.
-4. No "skip permissions" or YOLO agents on a laptop. If an agent needs full autonomy, run it in a Daytona sandbox.
+4. No "skip permissions" or YOLO agents directly on a laptop. For our own dev agents, use `scripts/sandbox.sh <name>`: Docker, read-only repo, work returns as a branch. For agents inside the product, use Daytona (sponsor tech, and no laptop RAM). Sign in once inside the sandbox with `grok login --device-auth`.
 5. An agent that reads the web can pick up injected instructions. Don't give that same agent your shell and your keys without approvals.
 6. Public demo URL: `cloudflared tunnel --url http://localhost:3000`, and stop it afterwards. Never bind dev servers to `0.0.0.0`.
 7. Keep a phone hotspot ready as backup network.
@@ -63,7 +63,7 @@ Imploa's track asks for *a shared workspace where a team and their AI coding age
 | Time | Do |
 |---|---|
 | 10:00 | Arrive early. Collect credits, fill `.env.local`, run the smoke test, confirm the team. Ask the organizers what may be prepared before 12:00 and how the Imploa track is judged. |
-| 12:00 | Build starts. Lock the product sentence in `AGENTS.md`, fill in the lanes, deploy "hello world" within 30 minutes. |
+| 12:00 | Build starts. Lock the product sentence in `AGENTS.md`, then **rewrite `docs/demo-script.md` first**: the build list comes from its beats. Fill in the lanes, deploy "hello world" within 30 minutes. |
 | 12:30–15:30 | Build the happy path end to end, ugly but working. |
 | 15:00 | Show the current loop to a mentor; fix whatever confuses them. |
 | 15:30–16:30 | Second agent loop (iterate on feedback), traces panel. |
