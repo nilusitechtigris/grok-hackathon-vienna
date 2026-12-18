@@ -80,14 +80,14 @@ The impeccable design hook runs after every edit to a UI file. Fix what it repor
 
 ## Team lanes
 
-Fill in at 12:00. One owner per lane, one set of paths per lane, so two agents never edit the same file.
+Solo entry. Two agents, one person, split to save Grok credits (`grok usage`):
 
-| Lane | Owner | Paths |
+| Lane | Agent | Paths |
 |---|---|---|
-| Agent orchestration and Grok | | |
-| Workspace UI | | |
-| Integrations (Daytona, GitHub, Langfuse) | | |
-| Demo script, QA, README, backup video | | |
+| Spike, hook, guardian, product agents (planner, workers, red-team) | Grok Build | guardian and agent code, `eval/` |
+| Room UI, views, ledger, wiring, README, video script | Claude Code | UI code, `README.md`, `docs/` |
+
+Log which agent built which part in `docs/decisions.md`, so the README can answer the form honestly.
 
 ## Git
 

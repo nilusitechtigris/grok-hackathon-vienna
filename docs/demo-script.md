@@ -89,6 +89,8 @@ Live, about 90 seconds: beats 2, 5, 6 and 8. The video is open in a tab in case 
 
 **Could**, only if ahead at 15:30: a third worker lane, a Langfuse trace.
 
+**Tier 3, the platform layer** (only if the boom is done by 16:00; order by value): the agent ledger and the product manager view, the client view, GitHub pull requests merged through `gh` (ask before creating the demo client repo), the graph view of the memory, a second worker. All five read the same memory graph, so none needs its own data. If built, beat 7 gains a 4-second toggle: developer view → client view (just the live preview) → product manager view (who ran which agent, for how long, at what cost).
+
 **Cut to pay for the boom:** two workers instead of three, and no drawn infection graph (the three-row memory strip stays).
 
 **The first 45 minutes are a spike, not features.** Prove that headless Grok runs in the sandbox with our key, and that a `preToolUse` hook can block one `curl`. If the hook can't block by 12:45, put the guardian in front of the network wall instead, and say so in the README.
