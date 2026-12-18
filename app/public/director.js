@@ -1,7 +1,7 @@
 import { createVoice } from './voice.js?v=5';
 // ?cut=short plays the one-minute cut; anything else plays the full film.
 const SHORT = new URLSearchParams(location.search).get('cut') === 'short';
-const { beats } = await import(SHORT ? './film-short.js?v=6' : './film.js?v=6');
+const { beats } = await import(SHORT ? './film-short.js?v=7' : './film.js?v=7');
 
 const $ = (id) => document.getElementById(id);
 const W = 1920, VH = 1080;
@@ -381,8 +381,11 @@ async function handle(name, key, timeout = 6000) {
     await sleep(100);
   }
 }
-async function view(name, which, ms = 900) {
+// With `blank`, the graph stays unpainted until a replay starts, so the memory opens on an empty field.
+const graphOf = (name) => win(name)?.document?.querySelector('#graph-full');
+async function view(name, which, ms = 900, blank) {
   const fn = await handle(name, 'onceView');
+  if (blank) { const g = graphOf(name); if (g) { g.style.transition = 'none'; g.style.opacity = 0; } }
   fn(which);
   log('view', which);
   await pause(ms);
@@ -416,6 +419,8 @@ async function replay(name, ms, scale, part) {
   const push = camTo(clampCam(scale, at.x, at.y, at.w, at.h), part ? 1000 : ms);
   if (part) await pause(450);
   const run = Promise.resolve(graph.replay(ms, part ? { only: part } : undefined)).catch(() => {});
+  const g = graphOf(name);
+  if (g && g.style.opacity === '0') setTimeout(() => { g.style.transition = 'opacity .3s ease'; g.style.opacity = ''; }, 80);
   await Promise.all([push, Promise.race([run, sleep(ms + 4000)])]);
   log('replay done', part || 'all');
 }
@@ -470,7 +475,7 @@ async function runStep(st) {
     case 'open': await open(st.frame); break;
     case 'show': show(st.frame); break;
     case 'hide': hide(st.frame); break;
-    case 'view': await view(st.frame, st.name, st.ms); break;
+    case 'view': await view(st.frame, st.name, st.ms, st.blank); break;
     case 'goto': await goto(st.frame, st.page, st.view); break;
     case 'replay': await replay(st.frame, st.ms, st.scale, st.part); break;
     case 'hold': await pause(st.ms); break;

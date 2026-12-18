@@ -63,7 +63,7 @@ export const beats = [
     steps: [
       { do: 'caption', text: 'Every decision, every mistake, every attack. Remembered.' },
       // the memory opens once: the whole graph grows in here, and the attack and its rule are read from it
-      { do: 'view', frame: 'ana', name: 'memory', ms: 500 },
+      { do: 'view', frame: 'ana', name: 'memory', ms: 300, blank: true },
       { do: 'note', text: 'The graph is drawn from this run\'s scripted events and seeded history.', ms: 3800 },
       { do: 'replay', frame: 'ana', ms: 3400, scale: 1.2 },
       { do: 'hold', ms: 600 },
