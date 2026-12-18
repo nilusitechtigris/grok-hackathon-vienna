@@ -4,6 +4,8 @@ Guardian for coding-agent tool calls. `decide` answers allow, block, or ask from
 
 `plugin/` is a Grok plugin in Claude Code hook shape. `hooks/hooks.json` registers PreToolUse matcher `.*` to run `node "${CLAUDE_PLUGIN_ROOT}/hooks/guard.mjs"`. Grok Build and Claude Code both read that format. The hook maps stdin onto a tool call, loads memory from `ANTIBODY_MEMORY` or the built-in no-outside-hosts rule, loads reads and allow-hosts from `ANTIBODY_CONTEXT`, and appends stdin to `ANTIBODY_LOG` when that path is set. Block exits 2 with the spike's deny JSON on stdout and the reason on stderr. Allow exits 0. Ask exits 0 and prints the reason on stderr.
 
+When `ONCE_URL` and `ONCE_ROOM` are set, the hook posts the call to `{ONCE_URL}/live/check?room={ONCE_ROOM}` before deciding locally. The body is `personId` (`ONCE_AS`, default `you`), `client` (`ONCE_CLIENT`, default `grok-build`), `tool`, and `input` as a string. A reply of allow, block, or ask inside 1500 ms is the decision the team sees. Timeout, network error, or an unusable body falls back to local `decide` with the same exits as before.
+
 From the repo root:
 
     node --test antibody/test/*.test.ts

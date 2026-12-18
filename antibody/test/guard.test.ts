@@ -14,6 +14,9 @@ function run(payload: unknown, extra: Record<string, string> = {}) {
   const env = { ...process.env, ANTIBODY_LOG: log, ...extra };
   delete env.FORCE_COLOR;
   delete env.NO_COLOR;
+  for (const key of ['ONCE_URL', 'ONCE_ROOM', 'ONCE_AS', 'ONCE_CLIENT']) {
+    if (!(key in extra)) delete env[key];
+  }
   const result = spawnSync(process.execPath, [guard], {
     input: JSON.stringify(payload),
     encoding: 'utf8',
