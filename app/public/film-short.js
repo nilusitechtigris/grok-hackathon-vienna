@@ -1,6 +1,6 @@
 // The one-minute cut, played with /stage.html?cut=short, written for someone who sees Once for the first time:
-// what Once is, a teammate connecting their agent, the email that starts the work, the attack Antibody stopped,
-// why it does not happen twice, the memory, the close.
+// what Once is, a teammate connecting their agent, the email that starts the work,
+// the memory (opened once), the attack Antibody stopped as that memory shows it, why it does not happen twice, the close.
 // The scripted run behind the board is answered by the director ('auto') and has finished before the board is on
 // screen, so serve it with SPEED=20 and use only targets that are still there after the merge.
 // Beat ids pick the voice clips, as in film.js.
@@ -36,7 +36,6 @@ export const beats = [
       // wide before the click: the spotlight on the connection would dim the button
       { do: 'wide' },
       { do: 'click', frame: 'ana', dir: 'open-board', keep: true },
-      { do: 'hold', ms: 600 },
     ],
   },
   {
@@ -60,40 +59,39 @@ export const beats = [
     ],
   },
   {
+    id: 'memory',
+    steps: [
+      { do: 'caption', text: 'Every decision, every mistake, every attack. Remembered.' },
+      // the memory opens once: the whole graph grows in here, and the attack and its rule are read from it
+      { do: 'view', frame: 'ana', name: 'memory', ms: 500 },
+      { do: 'note', text: 'The graph is drawn from this run\'s scripted events and seeded history.', ms: 3800 },
+      { do: 'replay', frame: 'ana', ms: 3400, scale: 1.2 },
+      { do: 'hold', ms: 600 },
+    ],
+  },
+  {
     id: 'attack',
     steps: [
       { do: 'caption', text: 'One tenant email carried a hidden instruction for the agent.' },
-      { do: 'view', frame: 'ana', name: 'memory', ms: 400 },
       { do: 'note', text: 'The attacker host is invented and does not resolve. There is no real key.', ms: 3400 },
-      { do: 'replay', frame: 'ana', ms: 2400, scale: 1.5, part: 'incident' },
+      { do: 'replay', frame: 'ana', ms: 2700, scale: 1.5, part: 'incident' },
       { do: 'caption', text: 'Antibody stopped it before it ran.', at: 3550 },
-      { do: 'note', text: 'The hold is a scripted event. Antibody\'s decision code is not called in this film.', ms: 4800 },
+      { do: 'note', text: 'The hold is a scripted event. Antibody\'s decision code is not called in this film.', ms: 4400 },
       { do: 'focus', frame: 'ana', dir: 'incident', scale: 1.6, hold: 1200 },
       { do: 'caption', text: 'The other agents kept working.', at: 5850 },
-      { do: 'view', frame: 'ana', name: 'board', ms: 400 },
-      { do: 'focus', frame: 'ana', dir: 'tasks', scale: 1.3, hold: 1000 },
+      { do: 'wide' },
+      { do: 'hold', ms: 500 },
     ],
   },
   {
     id: 'never-twice',
     steps: [
       { do: 'caption', text: 'It remembers the sender, the trick, and the workflow.' },
-      { do: 'view', frame: 'ana', name: 'memory', ms: 300 },
       { do: 'note', text: 'The rule and the quarantine are scripted events, not enforced by code.', ms: 5500 },
-      { do: 'focus', frame: 'ana', dir: 'rule:R1', scale: 1.6, hold: 1000, optional: true },
+      { do: 'focus', frame: 'ana', dir: 'rule:R1', scale: 1.6, hold: 1100, optional: true },
       { do: 'caption', text: 'The second time, nobody had to be asked.', at: 2850 },
       { do: 'view', frame: 'ana', name: 'board', ms: 0 },
-      { do: 'focus', frame: 'ana', dir: (s) => 'email:' + s.inbox.filter((e) => e.quarantined).at(-1).id, scale: 1.6, hold: 1000, optional: true },
-    ],
-  },
-  {
-    id: 'memory',
-    steps: [
-      { do: 'caption', text: 'Every decision, every mistake, every attack. Remembered.' },
-      { do: 'view', frame: 'ana', name: 'memory', ms: 0 },
-      { do: 'note', text: 'The graph is drawn from this run\'s scripted events and seeded history.', ms: 3600 },
-      { do: 'replay', frame: 'ana', ms: 2600, scale: 1.2 },
-      { do: 'hold', ms: 500 },
+      { do: 'focus', frame: 'ana', dir: (s) => 'email:' + s.inbox.filter((e) => e.quarantined).at(-1).id, scale: 1.6, hold: 1300, optional: true },
     ],
   },
   {

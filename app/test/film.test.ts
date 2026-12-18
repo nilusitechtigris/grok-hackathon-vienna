@@ -125,7 +125,8 @@ test('the closing cards give the eval numbers with their source and mark the res
 });
 
 test('the one-minute cut plays known steps, opens each voiced beat on its caption and never waits on a prompt', () => {
-  assert.deepEqual(shortBeats.map((b: any) => b.id), ['title', 'rights', 'team', 'email', 'work', 'attack', 'never-twice', 'memory', 'close']);
+  assert.deepEqual(shortBeats.map((b: any) => b.id), ['title', 'rights', 'team', 'email', 'work', 'memory', 'attack', 'never-twice', 'close']);
+  assert.equal(shortBeats.flatMap((b: any) => b.steps).filter((s: any) => s.do === 'view' && s.name === 'memory').length, 1, 'the memory opens once');
   const done = { ...fixture, inbox: [{ id: 'e0' }, ...fixture.inbox], commits: [{ sha: 'a1b2c3d', taskId: 't3' }] };
   for (const b of shortBeats as any[]) {
     for (const s of b.steps) {

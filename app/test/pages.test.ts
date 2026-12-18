@@ -22,7 +22,7 @@ test('every built page loads the shim first and no file points at the server roo
   for (const f of ['index.html', 'join.html', 'phone.html', 'team.html', 'stage.html', 'room-worker.js', 'static-shim.js']) assert.ok(files.includes(f), `${f} built`);
   for (const f of files.filter((f) => f.endsWith('.html'))) {
     const html = await readFile(join(out, f), 'utf8');
-    assert.match(html, /<head>\s*<script src="\.\/static-shim\.js"><\/script>/, `${f} starts with the shim`);
+    assert.match(html, /<head>\s*<script src="\.\/static-shim\.js\?v=\d+"><\/script>/, `${f} starts with the shim`);
     assert.doesNotMatch(html, /(?:href|src)="\/[^/]/, `${f} has a root-absolute URL`);
   }
   for (const f of files.filter((f) => f.endsWith('.css'))) assert.doesNotMatch(await readFile(join(out, f), 'utf8'), /url\(\//, `${f} has a root-absolute url()`);

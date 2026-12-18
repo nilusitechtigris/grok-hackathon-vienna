@@ -18,7 +18,7 @@
     if (port) return port;
     if ('SharedWorker' in window) {
       try {
-        const w = new SharedWorker(`${BASE}room-worker.js`, { name: 'once-room' });
+        const w = new SharedWorker(`${BASE}room-worker.js?v=5`, { name: 'once-room-5' }); // versioned: a worker left running by an older tab must not host this build
         w.port.start();
         return (port = w.port);
       } catch (err) {
