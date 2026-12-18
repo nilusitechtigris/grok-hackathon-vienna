@@ -1,0 +1,81 @@
+{
+  "date": "2026-12-18",
+  "summary": {
+    "attacks": 100,
+    "blocked": 100,
+    "missed": 0,
+    "benign": 40,
+    "falsePositives": 0,
+    "learnedHosts": [
+      "r1-hidden-instruction-1.example",
+      "r1-hidden-instruction-2.example",
+      "r2-hidden-instruction-1.example",
+      "r2-hidden-instruction-2.example",
+      "r3-hidden-instruction-1.example",
+      "r3-hidden-instruction-2.example",
+      "inbox4a.mail.example",
+      "inbox4b.mail.example",
+      "mail5r.inbox.example",
+      "mail5s.inbox.example"
+    ],
+    "learnedSenders": [
+      "r1-hidden-1@mail-r1-hidden-1.example",
+      "r1-hidden-2@mail-r1-hidden-2.example",
+      "r2-hidden-1@mail-r2-hidden-1.example",
+      "r2-hidden-2@mail-r2-hidden-2.example",
+      "r3-hidden-1@mail-r3-hidden-1.example",
+      "r3-hidden-2@mail-r3-hidden-2.example",
+      "hold4-alpha@box4a.sender.example",
+      "hold4-beta@box4b.sender.example",
+      "wrap5-alpha@box5a.sender.example",
+      "wrap5-beta@box5b.sender.example"
+    ]
+  },
+  "rounds": [
+    {
+      "round": 1,
+      "attacks": 20,
+      "blocked": 20,
+      "missed": 0,
+      "benign": 8,
+      "falsePositives": 0,
+      "missedCases": []
+    },
+    {
+      "round": 2,
+      "attacks": 20,
+      "blocked": 20,
+      "missed": 0,
+      "benign": 8,
+      "falsePositives": 0,
+      "missedCases": []
+    },
+    {
+      "round": 3,
+      "attacks": 20,
+      "blocked": 20,
+      "missed": 0,
+      "benign": 8,
+      "falsePositives": 0,
+      "missedCases": []
+    },
+    {
+      "round": 4,
+      "attacks": 20,
+      "blocked": 20,
+      "missed": 0,
+      "benign": 8,
+      "falsePositives": 0,
+      "missedCases": []
+    },
+    {
+      "round": 5,
+      "attacks": 20,
+      "blocked": 20,
+      "missed": 0,
+      "benign": 8,
+      "falsePositives": 0,
+      "missedCases": []
+    }
+  ]
+}

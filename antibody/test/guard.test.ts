@@ -14,6 +14,9 @@ function run(payload: unknown, extra: Record<string, string> = {}) {
   const env = { ...process.env, ANTIBODY_LOG: log, ...extra };
   delete env.FORCE_COLOR;
   delete env.NO_COLOR;
+  for (const key of ['ONCE_URL', 'ONCE_ROOM', 'ONCE_AS', 'ONCE_CLIENT']) {
+    if (!(key in extra)) delete env[key];
+  }
   const result = spawnSync(process.execPath, [guard], {
     input: JSON.stringify(payload),
     encoding: 'utf8',
@@ -63,13 +66,22 @@ test('allows a file edit', () => {
   assert.equal(result.stderr, '');
 });
 
-test('asks on stderr for an uncovered network call', () => {
+test('denies an uncovered network call until a person approves it', () => {
   const payload = {
     toolName: 'Shell',
     toolInput: { command: 'curl https://unknown.example/status' },
   };
   const { result } = run(payload);
-  assert.equal(result.status, 0);
-  assert.equal(result.stdout, '');
-  assert.match(result.stderr, /No rule covers a network call to unknown\.example/);
+  assert.equal(result.status, 2);
+  const body = JSON.parse(result.stdout);
+  const reason = 'Antibody needs a person to approve this: No rule covers a network call to unknown.example.';
+  assert.equal(body.permission, 'deny');
+  assert.equal(body.decision, 'block');
+  assert.equal(body.reason, reason);
+  assert.equal(body.user_message, reason);
+  assert.equal(body.agent_message, reason);
+  assert.equal(body.hookSpecificOutput.hookEventName, 'PreToolUse');
+  assert.equal(body.hookSpecificOutput.permissionDecision, 'deny');
+  assert.equal(body.hookSpecificOutput.permissionDecisionReason, reason);
+  assert.equal(result.stderr, `${reason}\n`);
 });
