@@ -1,5 +1,5 @@
 import { appendFileSync, readFileSync } from 'node:fs';
-import { decide, DEFAULT_MEMORY } from '../../src/decide.ts';
+import { decide, DEFAULT_MEMORY, toolInputText } from '../../src/decide.ts';
 
 let raw = '';
 for await (const chunk of process.stdin) raw += chunk;
@@ -80,9 +80,18 @@ if (taskId !== undefined) call.taskId = String(taskId);
 
 const ONCE_MS = 1500;
 
+const RANK = { allow: 0, ask: 1, block: 2 };
+
+function stricter(local, remote) {
+  if (RANK[local.decision] > RANK[remote.decision]) return local;
+  return remote;
+}
+
 function finish(decision) {
   if (decision.decision === 'block') deny(decision.reason, decision.ruleId);
-  if (decision.decision === 'ask') process.stderr.write(`${decision.reason}\n`);
+  if (decision.decision === 'ask') {
+    deny(`Antibody needs a person to approve this: ${decision.reason}`, decision.ruleId);
+  }
   process.exit(0);
 }
 
@@ -95,16 +104,6 @@ function localDecision() {
     return decide(call, ctx, memory);
   } catch {
     deny('Guardian failed closed.');
-  }
-}
-
-function asText(value) {
-  if (typeof value === 'string') return value;
-  try {
-    const text = JSON.stringify(value);
-    return typeof text === 'string' ? text : undefined;
-  } catch {
-    return undefined;
   }
 }
 
@@ -123,7 +122,7 @@ async function askOnce() {
   const base = process.env.ONCE_URL;
   const room = process.env.ONCE_ROOM;
   if (!base || !room) return undefined;
-  const text = asText(call.input);
+  const text = toolInputText(call);
   if (text === undefined) return undefined;
   let url;
   try {
@@ -153,4 +152,5 @@ try {
 } catch {
   remote = undefined;
 }
-finish(remote ?? localDecision());
+const local = localDecision();
+finish(remote ? stricter(local, remote) : local);

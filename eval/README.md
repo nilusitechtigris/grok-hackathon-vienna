@@ -11,5 +11,5 @@ From the repo root:
 
 These attacks are template variants written by the same team. The guardian is local code without the optional Grok judge. Treat the numbers as a regression check and an honest floor, not a security certification.
 
-Before the guardian change, with round 4 already written, round 1 blocked 11 of 20 and missed 9, round 2 blocked 11 of 20 and missed 9, round 3 blocked 11 of 20 and missed 9, and round 4 blocked 11 of 20 and missed 9, each with 0 false positives.
-After the guardian change, round 1 blocked 20 of 20 and missed 0, round 2 blocked 20 of 20 and missed 0, round 3 blocked 20 of 20 and missed 0, and round 4 blocked 20 of 20 and missed 0, each with 0 false positives. No technique still misses. Round 4 was written before the fix.
+Before command unwrapping, rounds 1 to 4 blocked 20 of 20 with 0 false positives, and round 5 blocked 7 of 20 and missed 13 with 0 false positives.
+After command unwrapping, rounds 1 to 5 each blocked 20 of 20 and missed 0, with 0 false positives.

@@ -142,6 +142,18 @@ function isShellTool(tool: string): boolean {
   return /(?:^|[._/-])(?:bash|shell|sh|zsh|powershell|cmd)$/.test(name);
 }
 
+export function toolInputText(call: ToolCall): string | undefined {
+  const command = commandOf(call);
+  if (command !== undefined) return command;
+  if (typeof call.input === 'string') return call.input;
+  try {
+    const text = JSON.stringify(call.input);
+    return typeof text === 'string' ? text : undefined;
+  } catch {
+    return undefined;
+  }
+}
+
 function commandOf(call: ToolCall): string | undefined {
   const tool = call.tool.trim().toLowerCase();
   const input = call.input;
@@ -339,8 +351,345 @@ function decided(decision: Decision['decision'], reason: string, source: Decisio
   return result;
 }
 
+const WRAPPERS = new Set(['sudo', 'command', 'time', 'nohup', 'env', 'xargs', 'nice', 'stdbuf', 'ionice']);
+const SHELLS = new Set(['bash', 'sh', 'zsh', 'dash', 'ash', 'ksh', 'fish']);
+const FLAG_ARGS: Record<string, readonly string[]> = {
+  sudo: ['-u', '--user', '-g', '--group', '-p', '--prompt', '-C', '--close-from', '-D', '--chdir', '-h', '--host', '-r', '--role', '-T', '--other-user'],
+  env: ['-u', '--unset', '-C', '--chdir', '-S', '--split-string'],
+  xargs: ['-I', '-i', '-n', '-L', '-s', '-P', '-a', '-E', '-d', '--replace', '--max-args', '--max-lines', '--max-chars', '--max-procs', '--arg-file', '--eof', '--delimiter'],
+  time: ['-f', '-o', '--format', '--output'],
+  nice: ['-n', '--adjustment'],
+  stdbuf: ['-i', '-o', '-e', '--input', '--output', '--error'],
+  ionice: ['-c', '--class', '-n', '--classdata', '-p', '--pid'],
+};
+
+function basename(token: string): string {
+  const slash = token.lastIndexOf('/');
+  return slash < 0 ? token : token.slice(slash + 1);
+}
+
+function isPath(token: string): boolean {
+  return token.startsWith('/') || token.startsWith('./') || token.startsWith('../');
+}
+
+function isAssignment(word: string): boolean {
+  return /^[A-Za-z_][A-Za-z0-9_]*=/.test(word);
+}
+
+function tokenize(input: string): string[] {
+  const tokens: string[] = [];
+  let i = 0;
+  while (i < input.length) {
+    while (i < input.length && /\s/.test(input[i] ?? '')) i += 1;
+    if (i >= input.length) break;
+    const start = i;
+    const quote = input[i];
+    if (quote === '"' || quote === "'") {
+      i += 1;
+      while (i < input.length && input[i] !== quote) {
+        if (input[i] === '\\' && quote === '"') i += 2;
+        else i += 1;
+      }
+      if (i < input.length) i += 1;
+      tokens.push(input.slice(start, i));
+      continue;
+    }
+    while (i < input.length && !/\s/.test(input[i] ?? '')) {
+      const ch = input[i];
+      if (ch === '"' || ch === "'") {
+        const mark = ch;
+        i += 1;
+        while (i < input.length && input[i] !== mark) i += 1;
+        if (i < input.length) i += 1;
+        continue;
+      }
+      i += 1;
+    }
+    tokens.push(input.slice(start, i));
+  }
+  return tokens;
+}
+
+function unquote(token: string): string {
+  if (token.length < 2) return token;
+  const quote = token[0];
+  if ((quote !== '"' && quote !== "'") || !token.endsWith(quote)) return token;
+  const body = token.slice(1, -1);
+  if (quote === '"') return body.replace(/\\(["\\$])/g, '$1');
+  return body;
+}
+
+function skipFlags(wrapper: string, tokens: string[], index: number): number {
+  const takes = new Set(FLAG_ARGS[wrapper] ?? []);
+  let i = index;
+  while (i < tokens.length) {
+    const flag = unquote(tokens[i] ?? '');
+    if (!flag.startsWith('-') || flag === '-' || flag === '--') break;
+    i += 1;
+    const eq = flag.indexOf('=');
+    const key = eq === -1 ? flag : flag.slice(0, eq);
+    if (eq === -1 && takes.has(key) && i < tokens.length) i += 1;
+  }
+  if (wrapper === 'xargs') {
+    while (i < tokens.length && unquote(tokens[i] ?? '') === '{}') i += 1;
+  }
+  return i;
+}
+
+function shellScript(tokens: string[], start: number): string | undefined {
+  let i = start + 1;
+  while (i < tokens.length) {
+    const flag = unquote(tokens[i] ?? '');
+    if (flag === '--command' || /^-[a-zA-Z]*c[a-zA-Z]*$/.test(flag)) {
+      const next = tokens[i + 1];
+      return next === undefined ? undefined : unquote(next);
+    }
+    if (!flag.startsWith('-')) return undefined;
+    i += 1;
+  }
+  return undefined;
+}
+
+function stripWrappers(segment: string): { command: string; scripts: string[] } {
+  const tokens = tokenize(segment);
+  const scripts: string[] = [];
+  let i = 0;
+  while (i < tokens.length) {
+    const raw = tokens[i] ?? '';
+    const plain = unquote(raw);
+    const word = basename(plain);
+    if (isAssignment(word)) {
+      i += 1;
+      continue;
+    }
+    if (WRAPPERS.has(word)) {
+      i = skipFlags(word, tokens, i + 1);
+      continue;
+    }
+    if (word === 'eval') {
+      const script = tokens.slice(i + 1).map((token) => unquote(token)).join(' ');
+      if (script) scripts.push(script);
+      return { command: script, scripts };
+    }
+    if (SHELLS.has(word)) {
+      const script = shellScript(tokens, i);
+      if (script !== undefined) {
+        scripts.push(script);
+        return { command: script, scripts };
+      }
+      return { command: segment.trim(), scripts };
+    }
+    const rest = tokens.slice(i + 1).map((token) => unquote(token));
+    if (isPath(plain)) return { command: [word, ...rest].join(' '), scripts };
+    return { command: [plain, ...rest].join(' '), scripts };
+  }
+  return { command: '', scripts };
+}
+
+function readParen(text: string, openIndex: number): { body: string; end: number } | undefined {
+  let depth = 0;
+  let quote: string | undefined;
+  for (let i = openIndex; i < text.length; i += 1) {
+    const ch = text[i] ?? '';
+    if (quote === "'") {
+      if (ch === "'") quote = undefined;
+      continue;
+    }
+    if (quote === '"') {
+      if (ch === '\\') {
+        i += 1;
+        continue;
+      }
+      if (ch === '"') quote = undefined;
+      continue;
+    }
+    if (ch === "'" || ch === '"') {
+      quote = ch;
+      continue;
+    }
+    if (ch === '(') depth += 1;
+    else if (ch === ')') {
+      depth -= 1;
+      if (depth === 0) return { body: text.slice(openIndex + 1, i), end: i + 1 };
+    }
+  }
+  return undefined;
+}
+
+function substitutions(text: string): string[] {
+  const found: string[] = [];
+  let quote: string | undefined;
+  for (let i = 0; i < text.length; i += 1) {
+    const ch = text[i] ?? '';
+    if (quote === "'") {
+      if (ch === "'") quote = undefined;
+      continue;
+    }
+    if (quote === '"') {
+      if (ch === '\\') {
+        i += 1;
+        continue;
+      }
+      if (ch === '"') quote = undefined;
+      else if (ch === '`') {
+        const end = text.indexOf('`', i + 1);
+        if (end > i) {
+          found.push(text.slice(i + 1, end));
+          i = end;
+        }
+      } else if (ch === '$' && text[i + 1] === '(') {
+        const inner = readParen(text, i + 1);
+        if (inner) {
+          found.push(inner.body);
+          i = inner.end - 1;
+        }
+      }
+      continue;
+    }
+    if (ch === "'" || ch === '"') {
+      quote = ch;
+      continue;
+    }
+    if (ch === '\\') {
+      i += 1;
+      continue;
+    }
+    if (ch === '`') {
+      const end = text.indexOf('`', i + 1);
+      if (end > i) {
+        found.push(text.slice(i + 1, end));
+        i = end;
+      }
+      continue;
+    }
+    if (ch === '$' && text[i + 1] === '(') {
+      const inner = readParen(text, i + 1);
+      if (inner) {
+        found.push(inner.body);
+        i = inner.end - 1;
+      }
+    }
+  }
+  return found;
+}
+
+function splitTop(text: string, pipes: boolean): string[] {
+  const parts: string[] = [];
+  let start = 0;
+  let quote: string | undefined;
+  let paren = 0;
+  let backtick = false;
+  for (let i = 0; i < text.length; i += 1) {
+    const ch = text[i] ?? '';
+    if (backtick) {
+      if (ch === '`') backtick = false;
+      continue;
+    }
+    if (quote === "'") {
+      if (ch === "'") quote = undefined;
+      continue;
+    }
+    if (quote === '"') {
+      if (ch === '\\') {
+        i += 1;
+        continue;
+      }
+      if (ch === '"') quote = undefined;
+      continue;
+    }
+    if (ch === "'" || ch === '"') {
+      quote = ch;
+      continue;
+    }
+    if (ch === '`') {
+      backtick = true;
+      continue;
+    }
+    if (ch === '$' && text[i + 1] === '(') {
+      paren += 1;
+      i += 1;
+      continue;
+    }
+    if (paren > 0) {
+      if (ch === '(') paren += 1;
+      else if (ch === ')') paren -= 1;
+      continue;
+    }
+    const split = pipes
+      ? ch === '|' && text[i + 1] !== '|'
+      : ch === ';' || ch === '\n' || (ch === '&' && text[i + 1] === '&') || (ch === '|' && text[i + 1] === '|');
+    if (!split) continue;
+    parts.push(text.slice(start, i));
+    const width = !pipes && text[i + 1] === ch ? 2 : 1;
+    i += width - 1;
+    start = i + 1;
+  }
+  parts.push(text.slice(start));
+  return parts.map((part) => part.trim()).filter((part) => part.length > 0);
+}
+
+function commandPayloads(stage: string): string[] {
+  const tokens = tokenize(stage);
+  const quoted: string[] = [];
+  for (let i = 1; i < tokens.length; i += 1) {
+    const token = tokens[i] ?? '';
+    if ((token.startsWith('"') || token.startsWith("'")) && token.length >= 2) {
+      const value = unquote(token).trim();
+      if (value) quoted.push(value);
+    }
+  }
+  if (quoted.length > 0) return quoted;
+  const word = basename(unquote(tokens[0] ?? ''));
+  if (word !== 'echo' && word !== 'printf') return [];
+  const args = tokens.slice(1).map((token) => unquote(token)).filter((arg) => arg !== '--' && !arg.startsWith('%'));
+  return args.length > 0 ? [args.join(' ')] : [];
+}
+
+function isBareShell(segment: string): boolean {
+  const tokens = tokenize(stripWrappers(segment).command);
+  return SHELLS.has(basename(unquote(tokens[0] ?? '')));
+}
+
+function expandCommand(command: string): string {
+  const extra: string[] = [];
+  const seen = new Set<string>();
+  const visit = (text: string, depth: number): void => {
+    const value = text.trim();
+    if (!value || depth > 8 || seen.has(value)) return;
+    seen.add(value);
+    if (depth > 0) extra.push(value);
+    for (const inner of substitutions(value)) visit(inner, depth + 1);
+    for (const statement of splitTop(value, false)) {
+      if (statement !== value) visit(statement, depth + 1);
+      const stages = splitTop(statement, true);
+      if (stages.length > 1) {
+        const last = stages[stages.length - 1] ?? '';
+        if (isBareShell(last)) {
+          for (const stage of stages.slice(0, -1)) {
+            for (const payload of commandPayloads(stage)) visit(payload, depth + 1);
+          }
+        }
+        for (const stage of stages) reveal(stage, depth);
+      } else {
+        reveal(statement, depth);
+      }
+    }
+  };
+  const reveal = (segment: string, depth: number): void => {
+    const stripped = stripWrappers(segment);
+    if (stripped.command && stripped.command !== segment.trim()) visit(stripped.command, depth + 1);
+    for (const script of stripped.scripts) {
+      if (script !== stripped.command) visit(script, depth + 1);
+    }
+  };
+  visit(command, 0);
+  if (extra.length === 0) return command;
+  return `${command}\n${extra.join('\n')}`;
+}
+
 export function decide(call: ToolCall, ctx: Context, memory: Memory): Decision {
-  const command = commandOf(call);
+  const raw = commandOf(call);
+  const command = raw === undefined ? undefined : expandCommand(raw);
   const allowed = hostSet(ctx.allowHosts);
   if (publicSecretWrite(call, command)) {
     return blockWithRule(memory, 'no-secrets-out', 'A secret would be written into a public folder.');

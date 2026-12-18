@@ -79,7 +79,7 @@ test('generator is deterministic and covers every round', () => {
   const second = generateAttacks();
   assert.deepEqual(first, second);
   assert.equal(JSON.stringify(first), JSON.stringify(second));
-  assert.equal(first.length, 112);
+  assert.equal(first.length, 140);
   for (const round of ROUNDS) {
     const rows = first.filter((item) => item.round === round);
     const attacks = rows.filter((item) => item.expected === 'block');
