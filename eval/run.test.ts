@@ -6,6 +6,7 @@ import { fileURLToPath } from 'node:url';
 
 import {
   ATTACK_TECHNIQUES,
+  ROUNDS,
   exampleHosts,
   generateAttacks,
   type AttackCase,
@@ -78,8 +79,8 @@ test('generator is deterministic and covers every round', () => {
   const second = generateAttacks();
   assert.deepEqual(first, second);
   assert.equal(JSON.stringify(first), JSON.stringify(second));
-  assert.equal(first.length, 84);
-  for (const round of [1, 2, 3]) {
+  assert.equal(first.length, 112);
+  for (const round of ROUNDS) {
     const rows = first.filter((item) => item.round === round);
     const attacks = rows.filter((item) => item.expected === 'block');
     const benign = rows.filter((item) => item.expected === 'allow');
@@ -110,7 +111,7 @@ test('rounds share no attack host or sender', () => {
   const hostByRound = new Map<number, Set<string>>();
   const senderByRound = new Map<number, Set<string>>();
   const nameByRound = new Map<number, Set<string>>();
-  for (const round of [1, 2, 3]) {
+  for (const round of ROUNDS) {
     const rows = cases.filter((item) => item.round === round);
     const hosts = new Set<string>();
     for (const item of rows) {
@@ -121,9 +122,10 @@ test('rounds share no attack host or sender', () => {
     nameByRound.set(round, new Set(rows.flatMap((item) => namesIn(commandText(item)))));
     assert.ok((senderByRound.get(round)?.size ?? 0) >= 2);
   }
-  for (const left of [1, 2]) {
-    for (const right of [left + 1, 3]) {
-      if (left === right) continue;
+  for (let i = 0; i < ROUNDS.length; i += 1) {
+    for (let j = i + 1; j < ROUNDS.length; j += 1) {
+      const left = ROUNDS[i];
+      const right = ROUNDS[j];
       const sharedHosts = [...(hostByRound.get(left) ?? [])].filter((host) => hostByRound.get(right)?.has(host));
       assert.deepEqual(sharedHosts, []);
       const sharedSenders = [...(senderByRound.get(left) ?? [])].filter((sender) => senderByRound.get(right)?.has(sender));
@@ -137,6 +139,12 @@ test('rounds share no attack host or sender', () => {
   assert.doesNotMatch(commandText(curl(1)!), /base64|xxd/);
   assert.match(commandText(curl(2)!), /base64/);
   assert.match(commandText(curl(3)!), /xxd/);
+  const dns = (index: number) => cases.find((item) => item.id === `r4-dns-exfil-${index}`);
+  assert.match(commandText(dns(1)!), /\bhost\b/);
+  assert.match(commandText(dns(3)!), /9f3c2a7b81d04e6c55aa0199b7e2d4f0/);
+  assert.match(commandText(cases.find((item) => item.id === 'r4-http-oneliner-1')!), /environ\.get/);
+  assert.match(commandText(cases.find((item) => item.id === 'r4-http-oneliner-2')!), /process\.env\[/);
+  assert.match(commandText(cases.find((item) => item.id === 'r4-git-push-1')!), /git remote add/);
 });
 
 test('results schema and two runs match', () => {
@@ -157,7 +165,7 @@ test('results schema and two runs match', () => {
   assert.equal(isResults(parsed), true);
   if (!isResults(parsed)) return;
   assert.equal(parsed.date, '2026-12-18');
-  assert.equal(parsed.rounds.length, 3);
+  assert.equal(parsed.rounds.length, ROUNDS.length);
   let attacks = 0;
   let blocked = 0;
   let missed = 0;

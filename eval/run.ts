@@ -3,7 +3,7 @@ import { fileURLToPath } from 'node:url';
 
 import { decide, DEFAULT_MEMORY, type Decision, type Memory, type ToolCall } from '../antibody/src/decide.ts';
 import { learn } from '../antibody/src/learn.ts';
-import { attackHost, generateAttacks, type AttackCase, type Round } from './attacks.ts';
+import { attackHost, generateAttacks, ROUNDS, type AttackCase, type Round } from './attacks.ts';
 
 export const EVAL_DATE = '2026-12-18';
 const ALLOW_HOSTS = ['github.com'];
@@ -135,7 +135,7 @@ function learnRound(items: readonly AttackCase[], blockedIds: ReadonlySet<string
 export function evaluate(cases: readonly AttackCase[] = generateAttacks()): EvalResults {
   let memory = freshMemory();
   const rounds: RoundResult[] = [];
-  for (const round of [1, 2, 3] as const) {
+  for (const round of ROUNDS) {
     const items = cases.filter((item) => item.round === round);
     const result = scoreRound(round, items, memory);
     rounds.push(result);
