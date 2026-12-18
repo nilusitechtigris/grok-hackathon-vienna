@@ -22,7 +22,9 @@ export const beats = [
       { do: 'note', text: 'Lindenwerk Software, its clients and its people are fictional demo data.', ms: 6000 },
       { do: 'focus', frame: 'main', dir: 'clients', scale: 1.3, hold: 1000 },
       { do: 'caption', text: 'Every person, and every agent, with their own rights.', at: 1900 },
-      { do: 'focus', frame: 'main', dir: 'member:wei', scale: 1.45, hold: 1300 },
+      { do: 'focus', frame: 'main', dir: 'member:wei', scale: 1.45, hold: 1000 },
+      // back to wide before the join card opens, so the whole card is in frame
+      { do: 'wide' },
     ],
   },
   {
@@ -32,7 +34,6 @@ export const beats = [
       { do: 'open', frame: 'ana' },
       { do: 'note', text: 'Ana is a second browser view driven by the film. Her agent and its MCP connection are scripted, like the run on the board, which is sped up and answered by the film.', ms: 8000 },
       { do: 'caption', text: 'Once connects to each one over MCP.', at: 1900 },
-      // the camera stays wide here: a zoom on the connection cut the top of the join card
       { do: 'hold', ms: 1900 },
       { do: 'click', frame: 'ana', dir: 'open-board', keep: true },
     ],

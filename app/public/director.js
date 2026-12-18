@@ -1,7 +1,7 @@
 import { createVoice } from './voice.js?v=5';
 // ?cut=short plays the one-minute cut; anything else plays the full film.
 const SHORT = new URLSearchParams(location.search).get('cut') === 'short';
-const { beats } = await import(SHORT ? './film-short.js?v=8' : './film.js?v=8');
+const { beats } = await import(SHORT ? './film-short.js?v=9' : './film.js?v=9');
 
 const $ = (id) => document.getElementById(id);
 const W = 1920, VH = 1080;
