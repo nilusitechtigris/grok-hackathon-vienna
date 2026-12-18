@@ -6,17 +6,21 @@ import { startScenario } from './engine/mock.js';
 const ID = /^[a-z0-9-]{1,32}$/;
 const PICKABLE = ['grok-build', 'claude-code', 'opencode'];
 const MAX_ROOMS = 20;
-// The room a visitor lands in opens on the run already played through, as the video shows it: 20 times faster,
-// with the prompts answered the way the film answers them. Restart then plays it step by step.
-const PLAYED = 'demo';
+// The room a visitor lands in plays the scripted run through on its own when it opens, to the state the video shows:
+// 20 times faster, with the prompts answered the way the film answers them. After Restart it runs at normal speed and
+// waits for the visitor. A prompt for a teammate nobody is viewing as (Ana's task and her answer) still gets the film's
+// answer, so one visitor can finish the run.
+const LANDING = 'demo';
+const TEAMMATE_MS = 1500;
 
 class BadRequest extends Error {}
 
 class Room {
-  constructor(id, speed, played = false) {
+  constructor(id, speed, landing = false) {
     this.id = id;
     this.speed = speed;
-    this.played = played;
+    this.landing = landing;
+    this.played = landing;
     this.answered = new Set();
     this.touched = Date.now();
     this.clients = new Set();
@@ -39,20 +43,27 @@ class Room {
     this.state = reduce(this.state, e);
     this.broadcast(e);
     if (e.type === 'guarded') this.scenario.counted();
+    if (this.played && e.type === 'merged') this.endedAt = e.at; // the played run's clock stops at the merge
     if (e.type === 'agent_connected' && e.connection.live) {
       this.scenario.respond('connect', e.connection.client, e.connection.personId, e.connection.device);
     }
     if (e.type === 'person_invited' && (this.connections.get(e.person.id) ?? 0) > 0) {
       this.emit({ type: 'presence', personId: e.person.id, online: true, at: e.at });
     }
-    if (this.played) setTimeout(() => this.answer(), 0);
+    // one timer per prompt, so a teammate's prompt stays on screen for the whole pause
+    const asking = JSON.stringify(this.state.attention ?? null);
+    if (this.landing && asking !== this.asking) {
+      this.asking = asking;
+      setTimeout(() => this.answer(), this.played ? 0 : TEAMMATE_MS);
+    }
   }
 
   // Same answers as the film's autopilot (app/public/director.js): accept, first free task, first option, quarantine, merge.
   answer() {
     const s = this.state;
     const a = s.attention;
-    if (!this.played || !a) return;
+    if (!a) return;
+    const byPage = (personId) => this.played || (this.connections.get(personId) ?? 0) === 0;
     const once = (key, path, body) => {
       if (this.answered.has(key)) return;
       this.answered.add(key);
@@ -62,9 +73,10 @@ class Room {
         console.error('room host', err);
       }
     };
-    if (a.kind === 'accept') once(`accept:${a.jobId}`, 'accept', { jobId: a.jobId });
-    else if (a.kind === 'take') once(`take:${a.personId}`, 'take', { personId: a.personId, taskId: a.taskIds[0] });
-    else if (a.kind === 'question' && s.question) once(`question:${s.question.id}`, 'answer', { questionId: s.question.id, answer: s.question.options[0] });
+    if (a.kind === 'take' && byPage(a.personId)) once(`take:${a.personId}`, 'take', { personId: a.personId, taskId: a.taskIds[0] });
+    else if (a.kind === 'question' && s.question && byPage(s.question.askedOf)) once(`question:${s.question.id}`, 'answer', { questionId: s.question.id, answer: s.question.options[0] });
+    else if (!this.played) return;
+    else if (a.kind === 'accept') once(`accept:${a.jobId}`, 'accept', { jobId: a.jobId });
     else if (a.kind === 'hold' && s.hold) once(`hold:${s.hold.id}`, 'decide', { holdId: s.hold.id, decision: 'quarantine' });
     else if (a.kind === 'merge') once('merge', 'merge', {});
   }
@@ -72,6 +84,9 @@ class Room {
   reset() {
     this.scenario.stop();
     this.played = false;
+    this.endedAt = undefined;
+    this.asking = undefined;
+    this.answered.clear();
     this.state = initialState(this.id, 'replay');
     this.broadcast(null);
     this.scenario = this.play();
@@ -85,7 +100,7 @@ class Room {
     if (!id) return;
     const count = (this.connections.get(id) ?? 0) + 1;
     this.connections.set(id, count);
-    if (count === 1) this.emit({ type: 'presence', personId: id, online: true, at: this.scenario.now() });
+    if (count === 1) this.emit({ type: 'presence', personId: id, online: true, at: this.endedAt ?? this.scenario.now() });
   }
 
   disconnect(client) {
@@ -95,7 +110,7 @@ class Room {
     const count = (this.connections.get(id) ?? 1) - 1;
     if (count > 0) return void this.connections.set(id, count);
     this.connections.delete(id);
-    this.emit({ type: 'presence', personId: id, online: false, at: this.scenario.now() });
+    this.emit({ type: 'presence', personId: id, online: false, at: this.endedAt ?? this.scenario.now() });
   }
 }
 
@@ -157,7 +172,7 @@ export function createHost({ speed = 1 } = {}) {
       rooms.delete(idle.id);
     }
     // The short cut (/stage.html?cut=short) names its rooms short-N: their run plays 20 times faster, as SPEED=20 does on the server.
-    const room = new Room(id, id.startsWith('short-') ? 20 : speed, id === PLAYED);
+    const room = new Room(id, id.startsWith('short-') ? 20 : speed, id === LANDING);
     rooms.set(id, room);
     return room;
   };
@@ -175,6 +190,11 @@ export function createHost({ speed = 1 } = {}) {
       if (!s) return;
       streams.delete(sid);
       s.room.disconnect(s);
+      // the landing room starts over for the next visit, so a Restarted run does not replace the played one
+      if (s.room.landing && s.room.clients.size === 0 && rooms.get(s.room.id) === s.room) {
+        s.room.scenario.stop();
+        rooms.delete(s.room.id);
+      }
     };
     const closeAll = () => {
       for (const sid of [...streams.keys()]) close(sid);

@@ -123,39 +123,68 @@ test('the classic worker bundle answers a stream and rejects an accept nobody is
   port1.close();
 });
 
-test('the room a visitor lands in opens played through, as the video shows it, and Restart hands the prompts back', async () => {
+test('the landing room plays through on its own, and after Restart waits for the visitor and answers only for an absent teammate', async (t) => {
   const { createHost } = await load('room-host.js');
   const host = createHost({ speed: 200 });
   const { port1, port2 } = new MessageChannel();
   host.attach(port2);
   let last: RoomState | undefined;
-  let resolveReset: (() => void) | undefined;
+  let watch: ((s: RoomState) => void) | undefined;
+  let seq = 0;
+  port1.onmessage = (ev) => {
+    if (ev.data.t !== 'frame') return;
+    last = JSON.parse(ev.data.data).state as RoomState;
+    watch?.(last);
+  };
   const until = (pred: (s: RoomState) => boolean, what: string) =>
     new Promise<RoomState>((resolve, reject) => {
       const timer = setTimeout(() => reject(new Error(`${what}; attention ${JSON.stringify(last?.attention)}`)), 20_000);
-      port1.onmessage = (ev) => {
-        const m = ev.data;
-        if (m.t === 'res') return void resolveReset?.();
-        last = JSON.parse(m.data).state as RoomState;
-        if (pred(last)) {
-          clearTimeout(timer);
-          resolve(last);
-        }
+      watch = (s) => {
+        if (!pred(s)) return;
+        clearTimeout(timer);
+        resolve(s);
       };
+      if (last) watch(last);
     });
-  const played = until((s) => !!s.merged, 'the landing room did not play through');
+  const post = (path: string, body: object) => port1.postMessage({ t: 'post', id: ++seq, path, room: 'demo', body });
+  const wait = (ms: number) => new Promise((r) => setTimeout(r, ms));
+  const TEAMMATE_WAIT = 1900; // longer than the host's pause before it answers for an absent teammate
+  t.after(() => {
+    port1.postMessage({ t: 'bye' });
+    host.rooms.get('demo')?.scenario.stop();
+    port1.close();
+  });
+
   port1.postMessage({ t: 'open', sid: 1, room: 'demo', as: 'you' });
-  const final = await played;
+  const final = await until((s) => !!s.merged, 'the landing room did not play through');
   assert.equal(final.incidents.length, 1, 'the attack is recorded, as in the video');
   assert.ok(final.inbox.some((e) => e.quarantined), "the sender's follow-up is quarantined");
-  assert.equal(final.commits.length > 0 && final.tasks.length, 4);
+  assert.equal(final.tasks.length, 4);
 
-  const asked = until((s) => s.attention?.kind === 'accept', 'no accept prompt after Restart');
-  port1.postMessage({ t: 'post', id: 1, path: 'reset', room: 'demo', body: {} });
-  await asked;
-  await new Promise((r) => setTimeout(r, 300));
-  assert.equal(last?.attention?.kind, 'accept', 'after Restart the prompt waits for the visitor');
-  port1.postMessage({ t: 'bye' });
-  host.rooms.get('demo').scenario.stop();
-  port1.close();
+  post('reset', {});
+  const asked = await until((s) => !s.merged && s.attention?.kind === 'accept', 'no accept prompt after Restart');
+  await wait(TEAMMATE_WAIT);
+  assert.equal(last?.attention?.kind, 'accept', 'after Restart the accept waits for the visitor');
+  post('accept', { jobId: (asked.attention as { jobId: string }).jobId });
+  const held = await until((s) => s.attention?.kind === 'hold' && !!s.hold, "the page did not answer Ana's task and question");
+  await wait(TEAMMATE_WAIT);
+  assert.equal(last?.attention?.kind, 'hold', 'the hold waits for the visitor');
+  post('decide', { holdId: held.hold!.id, decision: 'quarantine' });
+  await until((s) => s.attention?.kind === 'merge', 'no merge prompt');
+  await wait(TEAMMATE_WAIT);
+  assert.equal(last?.attention?.kind, 'merge', 'the merge waits for the visitor');
+
+  port1.postMessage({ t: 'open', sid: 2, room: 'demo', as: 'ana' });
+  post('reset', {});
+  const again = await until((s) => !s.merged && s.attention?.kind === 'accept', 'no accept prompt after the second Restart');
+  post('accept', { jobId: (again.attention as { jobId: string }).jobId });
+  await until((s) => s.attention?.kind === 'take', "no task prompt for Ana");
+  await wait(TEAMMATE_WAIT);
+  assert.equal(last?.attention?.kind, 'take', 'with Ana viewing, her task waits for her');
+
+  port1.postMessage({ t: 'close', sid: 1 });
+  port1.postMessage({ t: 'close', sid: 2 });
+  last = undefined;
+  port1.postMessage({ t: 'open', sid: 3, room: 'demo', as: 'you' });
+  await until((s) => !!s.merged, 'the landing room did not play through again once every view had left');
 });

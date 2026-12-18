@@ -3,10 +3,14 @@
 (() => {
   const BASE = new URL('./', document.currentScript.src).href;
   const ROUTES = ['accept', 'connect', 'take', 'answer', 'decide', 'merge', 'reset', 'clear-taint'];
+  // The room without a name is the landing room: room-host.js plays its run through on its own.
+  const LANDING = (new URLSearchParams(location.search).get('room') || 'demo') === 'demo';
   const ON_BOARD = /\/(?:index\.html)?$/.test(location.pathname);
-  const BANNER = ON_BOARD
-    ? 'Browser-only demo: the board opens on the finished scripted run, as in the video; the page answered its prompts. Restart plays it step by step. Real agents connect over MCP (see the repo).'
-    : 'Browser-only demo: the scripted run plays in your browser. Real agents connect to the full app over MCP (see the repo).';
+  const BANNER = !LANDING
+    ? 'Browser-only demo: the scripted run plays in your browser. Real agents connect to the full app over MCP (see the repo).'
+    : ON_BOARD
+      ? 'Browser-only demo: the scripted run plays through on its own here, as in the video; the page answers its prompts. After Restart, accept, quarantine and merge are yours; the page answers for Ana. Real agents connect over MCP (see the repo).'
+      : 'Browser-only demo: the scripted run plays through on its own in your browser; Restart on the board hands it to you. Real agents connect to the full app over MCP (see the repo).';
 
   const routeOf = (input) => {
     const u = new URL(typeof input === 'string' ? input : input.url, location.href);
@@ -21,7 +25,7 @@
     if (port) return port;
     if ('SharedWorker' in window) {
       try {
-        const w = new SharedWorker(`${BASE}room-worker.js?v=6`, { name: 'once-room-6' }); // versioned: a worker left running by an older tab must not host this build
+        const w = new SharedWorker(`${BASE}room-worker.js?v=7`, { name: 'once-room-7' }); // versioned: a worker left running by an older tab must not host this build
         w.port.start();
         return (port = w.port);
       } catch (err) {
@@ -32,7 +36,7 @@
     (window.top.__onceHostFor ?? window.__onceHostFor)().then((host) => (detach = host.attach(ch.port2)));
     return (port = ch.port1);
   };
-  window.__onceHostFor = () => (window.__onceHost ??= import(`${BASE}room-host.js`).then((m) => m.createHost()));
+  window.__onceHostFor = () => (window.__onceHost ??= import(`${BASE}room-host.js?v=7`).then((m) => m.createHost()));
 
   const streams = new Map();
   const pending = new Map();

@@ -81,7 +81,7 @@ The guardian's sentence (beat 7) is scripted text in the film. It reads like: "T
 
 ## The live URL
 
-Plan: the judge scans the QR, pairs their phone, and taps **Try the poisoned email**. Not built. What exists is a tunnel to the founder's laptop that serves the same scripted board; anyone with the link can press the buttons.
+Plan: the judge scans the QR, pairs their phone, and taps **Try the poisoned email**. Not built. What exists is a browser-only build on GitHub Pages (`scripts/build-pages.mjs`): the same scripted board, hosted in the visitor's own browser, so nobody shares a room. Its default room plays the run through on its own in about three seconds, with the page giving the five answers; Restart plays it at normal speed and waits for the visitor at accept, quarantine or keep, and merge.
 
 ## On stage at 19:30 (if called)
 

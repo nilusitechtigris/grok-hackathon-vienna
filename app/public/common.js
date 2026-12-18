@@ -95,7 +95,7 @@ export function bindActions() {
     b.disabled = true;
     try {
       const r = await call();
-      if (!r.ok) b.disabled = false;
+      if (!r.ok || act === 'reset') b.disabled = false;
     } catch {
       b.disabled = false;
     }
