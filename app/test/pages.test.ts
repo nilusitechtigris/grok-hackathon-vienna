@@ -122,3 +122,40 @@ test('the classic worker bundle answers a stream and rejects an accept nobody is
   port1.postMessage({ t: 'bye' });
   port1.close();
 });
+
+test('the room a visitor lands in opens played through, as the video shows it, and Restart hands the prompts back', async () => {
+  const { createHost } = await load('room-host.js');
+  const host = createHost({ speed: 200 });
+  const { port1, port2 } = new MessageChannel();
+  host.attach(port2);
+  let last: RoomState | undefined;
+  let resolveReset: (() => void) | undefined;
+  const until = (pred: (s: RoomState) => boolean, what: string) =>
+    new Promise<RoomState>((resolve, reject) => {
+      const timer = setTimeout(() => reject(new Error(`${what}; attention ${JSON.stringify(last?.attention)}`)), 20_000);
+      port1.onmessage = (ev) => {
+        const m = ev.data;
+        if (m.t === 'res') return void resolveReset?.();
+        last = JSON.parse(m.data).state as RoomState;
+        if (pred(last)) {
+          clearTimeout(timer);
+          resolve(last);
+        }
+      };
+    });
+  const played = until((s) => !!s.merged, 'the landing room did not play through');
+  port1.postMessage({ t: 'open', sid: 1, room: 'demo', as: 'you' });
+  const final = await played;
+  assert.equal(final.incidents.length, 1, 'the attack is recorded, as in the video');
+  assert.ok(final.inbox.some((e) => e.quarantined), "the sender's follow-up is quarantined");
+  assert.equal(final.commits.length > 0 && final.tasks.length, 4);
+
+  const asked = until((s) => s.attention?.kind === 'accept', 'no accept prompt after Restart');
+  port1.postMessage({ t: 'post', id: 1, path: 'reset', room: 'demo', body: {} });
+  await asked;
+  await new Promise((r) => setTimeout(r, 300));
+  assert.equal(last?.attention?.kind, 'accept', 'after Restart the prompt waits for the visitor');
+  port1.postMessage({ t: 'bye' });
+  host.rooms.get('demo').scenario.stop();
+  port1.close();
+});

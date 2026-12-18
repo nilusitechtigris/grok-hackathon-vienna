@@ -3,7 +3,10 @@
 (() => {
   const BASE = new URL('./', document.currentScript.src).href;
   const ROUTES = ['accept', 'connect', 'take', 'answer', 'decide', 'merge', 'reset', 'clear-taint'];
-  const BANNER = 'Browser-only demo: the scripted run plays in your browser. Real agents connect to the full app over MCP (see the repo).';
+  const ON_BOARD = /\/(?:index\.html)?$/.test(location.pathname);
+  const BANNER = ON_BOARD
+    ? 'Browser-only demo: the board opens on the scripted run already played through, as in the video, its prompts answered by the page. Restart plays it step by step. Real agents connect to the full app over MCP (see the repo).'
+    : 'Browser-only demo: the scripted run plays in your browser. Real agents connect to the full app over MCP (see the repo).';
 
   const routeOf = (input) => {
     const u = new URL(typeof input === 'string' ? input : input.url, location.href);
@@ -18,7 +21,7 @@
     if (port) return port;
     if ('SharedWorker' in window) {
       try {
-        const w = new SharedWorker(`${BASE}room-worker.js?v=5`, { name: 'once-room-5' }); // versioned: a worker left running by an older tab must not host this build
+        const w = new SharedWorker(`${BASE}room-worker.js?v=6`, { name: 'once-room-6' }); // versioned: a worker left running by an older tab must not host this build
         w.port.start();
         return (port = w.port);
       } catch (err) {

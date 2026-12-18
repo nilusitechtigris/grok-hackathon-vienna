@@ -39,7 +39,7 @@ const staticJoin = (js) =>
 
 const rewriteCss = (css) => css.replace(/url\(\//g, 'url(');
 
-const injectShim = (html) => mustReplace(html, /<head>/, '<head>\n<script src="./static-shim.js?v=5"></script>', 'head tag');
+const injectShim = (html) => mustReplace(html, /<head>/, '<head>\n<script src="./static-shim.js?v=6"></script>', 'head tag');
 
 async function walk(dir) {
   const out = [];

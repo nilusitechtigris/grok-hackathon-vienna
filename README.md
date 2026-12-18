@@ -4,7 +4,7 @@
 
 A shared workspace for a team, its client and their coding agents. Antibody checks tool calls before they run and keeps a memory of attacks.
 
-Video: [the one-minute cut plays in your browser](https://nilusitechtigris.github.io/grok-hackathon-vienna/stage.html?cut=short) (click Start film) · Live demo: [https://nilusitechtigris.github.io/grok-hackathon-vienna/team.html](https://nilusitechtigris.github.io/grok-hackathon-vienna/team.html) opens the Lindenwerk demo workspace (fictional demo data), with the board and its scripted run one click away (a browser-only build: the scripted run plays in your browser; real agents connect over MCP to a server started from this repo) · Built by one person and their agents at the Grok Build Hackathon Vienna, 18 Dec 2026, for the Imploa "Beyond the Terminal" challenge.
+Video: [the one-minute cut plays in your browser](https://nilusitechtigris.github.io/grok-hackathon-vienna/stage.html?cut=short) (click Start film) · Live demo: [https://nilusitechtigris.github.io/grok-hackathon-vienna/team.html](https://nilusitechtigris.github.io/grok-hackathon-vienna/team.html) opens the Lindenwerk demo workspace (fictional demo data), with the board one click away. The board opens on the scripted run already played through, the state the video shows: the run is sped up and the page answers its prompts. Restart plays it step by step, and the five decisions are then yours to click (a browser-only build: the scripted run plays in your browser; real agents connect over MCP to a server started from this repo) · Built by one person and their agents at the Grok Build Hackathon Vienna, 18 Dec 2026, for the Imploa "Beyond the Terminal" challenge.
 
 ## Status
 

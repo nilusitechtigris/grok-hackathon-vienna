@@ -6,13 +6,18 @@ import { startScenario } from './engine/mock.js';
 const ID = /^[a-z0-9-]{1,32}$/;
 const PICKABLE = ['grok-build', 'claude-code', 'opencode'];
 const MAX_ROOMS = 20;
+// The room a visitor lands in opens on the run already played through, as the video shows it: 20 times faster,
+// with the prompts answered the way the film answers them. Restart then plays it step by step.
+const PLAYED = 'demo';
 
 class BadRequest extends Error {}
 
 class Room {
-  constructor(id, speed) {
+  constructor(id, speed, played = false) {
     this.id = id;
     this.speed = speed;
+    this.played = played;
+    this.answered = new Set();
     this.touched = Date.now();
     this.clients = new Set();
     this.connections = new Map();
@@ -21,7 +26,7 @@ class Room {
   }
 
   play() {
-    return startScenario((e) => this.emit(e), this.speed, {}, () => this.state);
+    return startScenario((e) => this.emit(e), this.played ? 20 : this.speed, {}, () => this.state);
   }
 
   broadcast(event) {
@@ -40,10 +45,33 @@ class Room {
     if (e.type === 'person_invited' && (this.connections.get(e.person.id) ?? 0) > 0) {
       this.emit({ type: 'presence', personId: e.person.id, online: true, at: e.at });
     }
+    if (this.played) setTimeout(() => this.answer(), 0);
+  }
+
+  // Same answers as the film's autopilot (app/public/director.js): accept, first free task, first option, quarantine, merge.
+  answer() {
+    const s = this.state;
+    const a = s.attention;
+    if (!this.played || !a) return;
+    const once = (key, path, body) => {
+      if (this.answered.has(key)) return;
+      this.answered.add(key);
+      try {
+        act(this, path, body);
+      } catch (err) {
+        console.error('room host', err);
+      }
+    };
+    if (a.kind === 'accept') once(`accept:${a.jobId}`, 'accept', { jobId: a.jobId });
+    else if (a.kind === 'take') once(`take:${a.personId}`, 'take', { personId: a.personId, taskId: a.taskIds[0] });
+    else if (a.kind === 'question' && s.question) once(`question:${s.question.id}`, 'answer', { questionId: s.question.id, answer: s.question.options[0] });
+    else if (a.kind === 'hold' && s.hold) once(`hold:${s.hold.id}`, 'decide', { holdId: s.hold.id, decision: 'quarantine' });
+    else if (a.kind === 'merge') once('merge', 'merge', {});
   }
 
   reset() {
     this.scenario.stop();
+    this.played = false;
     this.state = initialState(this.id, 'replay');
     this.broadcast(null);
     this.scenario = this.play();
@@ -129,7 +157,7 @@ export function createHost({ speed = 1 } = {}) {
       rooms.delete(idle.id);
     }
     // The short cut (/stage.html?cut=short) names its rooms short-N: their run plays 20 times faster, as SPEED=20 does on the server.
-    const room = new Room(id, id.startsWith('short-') ? 20 : speed);
+    const room = new Room(id, id.startsWith('short-') ? 20 : speed, id === PLAYED);
     rooms.set(id, room);
     return room;
   };
