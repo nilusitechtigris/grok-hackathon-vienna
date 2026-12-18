@@ -5,7 +5,7 @@
   const ROUTES = ['accept', 'connect', 'take', 'answer', 'decide', 'merge', 'reset', 'clear-taint'];
   const ON_BOARD = /\/(?:index\.html)?$/.test(location.pathname);
   const BANNER = ON_BOARD
-    ? 'Browser-only demo: the board opens on the scripted run already played through, as in the video, its prompts answered by the page. Restart plays it step by step. Real agents connect to the full app over MCP (see the repo).'
+    ? 'Browser-only demo: the board opens on the finished scripted run, as in the video; the page answered its prompts. Restart plays it step by step. Real agents connect over MCP (see the repo).'
     : 'Browser-only demo: the scripted run plays in your browser. Real agents connect to the full app over MCP (see the repo).';
 
   const routeOf = (input) => {
