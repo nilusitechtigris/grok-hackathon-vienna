@@ -25,7 +25,7 @@ FIND_SR = 8000  # rate used to find the clips in the take
 # on 18 Dec 16:47; the short cut (?cut=short, from 'rights' on) was measured on the stage at SPEED=20.
 CUTS = {
     "full": {"title": 7.0, "tail": 21.2, "target": 118.0, "max": 4.0, "caps": {"title": 1.25, "tail": 1.5}},
-    # the short cut runs about 54 s and plays at real speed: the target sits above its length, so nothing is sped up
+    # the short cut runs about 56 s and plays at real speed: the target sits above its length, so nothing is sped up
     "short": {"title": 4.5, "tail": 9.3, "target": 60.0, "max": 2.0, "caps": {"title": 1.0, "tail": 1.0}},
 }
 MATCH = 0.6  # a clip that matches less than this is not in the take

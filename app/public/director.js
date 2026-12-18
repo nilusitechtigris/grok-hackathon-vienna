@@ -276,9 +276,12 @@ function waitFor(label, pred, timeout) {
 }
 
 // A caption follows its voice line: it waits for the last one to be read, but never more than half a second.
-async function caption(text) {
+// With `at`, it waits for that moment in the voice clip instead, so the sentence appears as it is spoken.
+const voiceReaches = async (ms) => { for (const stop = performance.now() + 6000; voice.clock() >= 0 && voice.clock() < ms && performance.now() < stop; ) await pause(40); };
+async function caption(text, at) {
   const left = Math.min(500, capReadyAt - performance.now());
-  if (left > 0) await pause(left);
+  if (at != null) await voiceReaches(at);
+  else if (left > 0) await pause(left);
   const c = $('caption');
   c.style.opacity = 0; await sleep(200);
   c.textContent = text || ''; c.style.opacity = text ? 1 : 0;
@@ -338,7 +341,9 @@ async function end(cards) {
     else for (const l of c.lines) { const p = document.createElement('p'); p.textContent = fill(l); inner.querySelector('.fine').append(p); }
     inner.style.opacity = 0; e.replaceChildren(inner);
     await sleep(30); inner.style.opacity = 1;
-    await pause(c.ms);
+    // A card with `until` stays until the voice reaches that moment of its clip.
+    if (c.until != null && voice.clock() >= 0) await voiceReaches(c.until);
+    else await pause(c.ms);
     if (i < cards.length - 1) { inner.style.opacity = 0; await sleep(350); }
   }
 }
@@ -432,7 +437,7 @@ async function runStep(st) {
       break;
     }
     case 'note': note(st.text, st.ms); break;
-    case 'caption': await caption(st.text); break;
+    case 'caption': await caption(st.text, st.at); break;
     case 'wait': await waitFor(st.label, st.until, st.timeout); break;
     // Waits until a frame has painted a target, without bringing that frame forward.
     case 'ready': await findEl(st.frame, resolveDir(st.dir), st.timeout, false); log('ready', st.frame, st.dir); break;
@@ -471,6 +476,7 @@ async function run() {
   const counter = Number(localStorage.getItem('filmCounter') || 0) + 1;
   localStorage.setItem('filmCounter', counter);
   room = `${SHORT ? 'short' : 'film'}-${counter}`;
+  voice.preload(beats.map((b) => b.id));
   try {
     for (const beat of beats) {
       await voice.wait();

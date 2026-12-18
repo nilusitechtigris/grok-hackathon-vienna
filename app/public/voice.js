@@ -6,14 +6,18 @@ export function createVoice(base = '/voice/') {
   const playing = new Map();
   let current = Promise.resolve();
   let run = 0;
+  let now = null; // the clip that is playing
+  const warm = [];
 
   const playOne = (file) =>
     new Promise((resolve) => {
       const audio = new Audio(base + file);
+      now = audio;
       let watchdog;
       const done = () => {
         clearTimeout(watchdog);
         playing.delete(audio);
+        if (now === audio) now = null;
         resolve();
       };
       audio.addEventListener('ended', done, { once: true });
@@ -27,6 +31,19 @@ export function createVoice(base = '/voice/') {
     });
 
   return {
+    // Milliseconds into the clip that is playing, or -1 when none is: captions and cards follow this, not a timer.
+    clock() {
+      return now && !now.paused ? now.currentTime * 1000 : -1;
+    },
+    // Fetches the clips before they are needed, so a line starts with its beat.
+    preload(beatIds) {
+      for (const id of beatIds) for (const file of FILES[id] ?? [`${id}.mp3`]) {
+        const a = new Audio();
+        a.preload = 'auto';
+        a.src = base + file;
+        warm.push(a);
+      }
+    },
     say(beatId) {
       const mine = run;
       const files = FILES[beatId] ?? [`${beatId}.mp3`];
