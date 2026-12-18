@@ -18,7 +18,7 @@ export const beats = [
   {
     id: 'rights',
     steps: [
-      { do: 'caption', text: 'One workspace for every client.' },
+      { do: 'caption', text: 'One workspace for each client.' },
       { do: 'note', text: 'Lindenwerk Software, its clients and its people are fictional demo data.', ms: 6000 },
       { do: 'focus', frame: 'main', dir: 'clients', scale: 1.3, hold: 1000 },
       { do: 'caption', text: 'Every person, and every agent, with their own rights.', at: 1900 },
