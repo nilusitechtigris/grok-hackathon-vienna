@@ -32,9 +32,8 @@ export const beats = [
       { do: 'open', frame: 'ana' },
       { do: 'note', text: 'Ana is a second browser view driven by the film. Her agent and its MCP connection are scripted, like the run on the board, which is sped up and answered by the film.', ms: 8000 },
       { do: 'caption', text: 'Once connects to each one over MCP.', at: 1900 },
-      { do: 'focus', frame: 'ana', dir: 'mcp-connected', scale: 1.5, hold: 1000, optional: true },
-      // wide before the click: the spotlight on the connection would dim the button
-      { do: 'wide' },
+      // the camera stays wide here: a zoom on the connection cut the top of the join card
+      { do: 'hold', ms: 1900 },
       { do: 'click', frame: 'ana', dir: 'open-board', keep: true },
     ],
   },
