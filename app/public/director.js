@@ -1,7 +1,7 @@
-import { createVoice } from './voice.js';
+import { createVoice } from './voice.js?v=5';
 // ?cut=short plays the one-minute cut; anything else plays the full film.
 const SHORT = new URLSearchParams(location.search).get('cut') === 'short';
-const { beats } = await import(SHORT ? './film-short.js' : './film.js');
+const { beats } = await import(SHORT ? './film-short.js?v=5' : './film.js?v=5');
 
 const $ = (id) => document.getElementById(id);
 const W = 1920, VH = 1080;
@@ -251,13 +251,13 @@ async function click(name, dirSpec, scale, keep, optional) {
   rp.animate([{ transform: 'scale(.3)', opacity: 0.9 }, { transform: 'scale(2.2)', opacity: 0 }], { duration: 600, easing: 'ease-out' }).finished.then(() => rp.remove());
   el.animate([{ transform: 'scale(1)' }, { transform: 'scale(.97)' }, { transform: 'scale(1)' }], { duration: 180 });
   await sleep(110);
-  // A link swaps the frame's page: the frame fades out first and returns once the new page has loaded,
-  // so the moment between two pages is never on screen.
+  // A link swaps the frame's page: the page fades to the frame's dark panel first and returns once the new
+  // page has loaded, so the moment between two pages is never on screen.
   const leaves = !!el.closest('a[href]');
   const loaded = new Promise((r) => iframe(name).addEventListener('load', r, { once: true }));
-  if (leaves) { clearSpot(); box(name).classList.add('hidden'); await sleep(350); }
+  if (leaves) { clearSpot(); box(name).classList.add('loading'); await sleep(320); }
   el.click();
-  if (leaves) { await Promise.race([loaded, sleep(4000)]); await sleep(250); box(name).classList.remove('hidden'); }
+  if (leaves) { await Promise.race([loaded, sleep(4000)]); await sleep(250); box(name).classList.remove('loading'); }
   log('click', name, dir);
   await sleep(140); cursor.classList.remove('press');
   await pause(900);
@@ -321,10 +321,16 @@ async function boot() {
 async function open(name) {
   const f = iframe(name);
   const loaded = new Promise((r) => f.addEventListener('load', r, { once: true }));
+  box(name).classList.add('loading');
   f.src = urls[name]();
   await Promise.race([loaded, sleep(4000)]);
+  await sleep(150);
+  box(name).classList.remove('loading');
+  // It fades in over the frame it replaces, which leaves only afterwards, so the sky never shows through.
+  box(name).classList.remove('hidden');
+  await sleep(350);
   show(name);
-  await pause(1000);
+  await pause(650);
 }
 
 const fill = (t) => {
