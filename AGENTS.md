@@ -6,22 +6,23 @@ Every coding agent on this team (Grok Build, Claude Code, Cursor) reads this fil
 
 Win **Best overall agent** (€1,500) and **Imploa "Beyond the Terminal"** (€1,000) on Fri 18 Dec 2026. Build window 12:00–18:00, feature freeze 16:30, submit by 17:30.
 
-The judges say "no pitch decks, just agents that work". So we optimise for one thing: **a live, end-to-end agent run in under 3 minutes that never breaks on stage.** One rock-solid happy path beats five half-features.
+Judges **score remotely**, from our **2-minute video**, the live URL, the submission form and this repo ([brief](docs/research/competition-brief.md)). The official weights: agent capability 30%, usefulness 25%, use of Grok Build 15%, creativity 15%, demo 15%. So we optimise for one thing: **one real, continuous agent run that the video can show end to end.** One rock-solid happy path beats five half-features.
 
-**The demo is the spec.** [`docs/demo-script.md`](docs/demo-script.md) holds the beats of the 3-minute demo and the build list that comes from them. Read it before any task. If no beat needs the work, don't build it.
+**The demo is the spec.** [`docs/demo-script.md`](docs/demo-script.md) holds the video's beats and the build list that comes from them. Read it before any task. If no beat needs the work, don't build it.
+
+**Judges' AI reads this repo.** The submission form writes questions from our code: what the agent does from trigger to result, which decisions it makes alone, how it handles failures, where a human stays in the loop, and which Grok Build features we used. Keep that answerable from the code and the README.
 
 ## Product
 
-Not locked until 12:00. When the team agrees, replace this paragraph with one sentence (user, painful job, the moment the agent does it end to end). Then rewrite `docs/demo-script.md` before any code, and run `/impeccable init` to write `PRODUCT.md`.
-
-Working concept, rename freely: **Client Room**, a shared web room where a client brief becomes a task board, coding agents take tasks in Daytona sandboxes and return preview URLs, and the team approves in the browser. A Langfuse trace panel shows what each agent did and what it cost. See `docs/team-playbook.md`.
+Locked concept: **Antibody: never fooled twice.** Kickoff prompt for Grok Build: `docs/kickoff-prompt.md`. A client pairs their phone and hands over a job with a file. A swarm of headless Grok Build workers does it in sandboxes. A `preToolUse` hook sends every tool call to a guardian, which isolates a hijacked worker, asks the phone when unsure, and remembers attacks so the next one is blocked on its own. Solo entry. Track: Imploa "Beyond the Terminal". Details in `docs/demo-script.md`. After locking, run `/impeccable init` to write `PRODUCT.md`.
 
 ## Repo map
 
 | Path | What |
 |---|---|
 | `AGENTS.md` | This brief. `CLAUDE.md` imports it. |
-| `docs/demo-script.md` | **The spec**: the 3-minute demo, beat by beat, and what each beat needs |
+| `docs/demo-script.md` | **The spec**: the 2-minute video, beat by beat, and what each beat needs |
+| `docs/kickoff-prompt.md` | The first message to Grok Build at 12:00 |
 | `docs/competition-winner-framework.html` | The one-page plan: eight steps, jury scorecard, timeline |
 | `docs/team-playbook.md` | Event facts, stack reference, security rules, hour-by-hour plan |
 | `docs/decisions.md` | One line per decision, newest first |
