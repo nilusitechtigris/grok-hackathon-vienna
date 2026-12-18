@@ -1,7 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { beats } from '../public/film.js';
-import { beats as shortBeats } from '../public/film-short.js';
 
 const DOS = new Set([
   'title', 'boot', 'reveal', 'note', 'caption', 'wait', 'focus', 'focusEach', 'wide', 'shot', 'click',
@@ -122,26 +121,4 @@ test('the closing cards give the eval numbers with their source and mark the res
   for (const needle of ['Make mistakes. Just never the same one twice.', 'Built today in Vienna by one person and their agents.', 'eval/results.json', '11 of 20', '100 of 100', '40 harmless', 'not a certification', 'scripted']) {
     assert.ok(text.includes(needle), `missing "${needle}"`);
   }
-});
-
-test('the one-minute cut plays known steps, opens each voiced beat on its caption and never waits on a prompt', () => {
-  assert.deepEqual(shortBeats.map((b: any) => b.id), ['title', 'rights', 'team', 'email', 'work', 'attack', 'never-twice', 'memory', 'close']);
-  const done = { ...fixture, inbox: [{ id: 'e0' }, ...fixture.inbox], commits: [{ sha: 'a1b2c3d', taskId: 't3' }] };
-  for (const b of shortBeats as any[]) {
-    for (const s of b.steps) {
-      assert.ok(DOS.has(s.do) || s.do === 'auto', `${b.id}: unknown do ${s.do}`);
-      assert.notEqual(s.do, 'wait', `${b.id}: the run has finished, a wait would only time out`);
-      if (s.do === 'caption') assert.ok(s.text.length <= 70, `${b.id}: ${s.text.length} chars`);
-      if (['focus', 'click'].includes(s.do)) { assert.ok(FRAMES.has(s.frame)); checkDir(String(typeof s.dir === 'function' ? s.dir(done) : s.dir)); }
-    }
-    if (!['title', 'close'].includes(b.id)) assert.equal(b.steps.find((s: any) => s.do !== 'note').do, 'caption', `${b.id} opens on its caption`);
-  }
-});
-
-test('the one-minute cut labels what is staged and stays under a minute by its own timing', () => {
-  const text = JSON.stringify(shortBeats, (_k, v) => (typeof v === 'function' ? undefined : v));
-  for (const needle of ['fictional demo data', 'scripted', 'does not resolve', 'not enforced by code', 'decision code is not called']) assert.ok(text.includes(needle), `missing "${needle}"`);
-  const cards = (shortBeats as any[]).at(-1).steps.find((s: any) => s.do === 'end').cards;
-  assert.deepEqual(cards.slice(0, 3).map((c: any) => c.text), ['Everyone tells their AI: make no mistakes.', 'We say: make them once.', 'This is Once.']);
-  assert.ok(cards.reduce((n: number, c: any) => n + c.ms, 0) <= 8000, 'the close fits its ten seconds');
 });

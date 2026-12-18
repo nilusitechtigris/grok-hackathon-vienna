@@ -22,11 +22,11 @@ SR = 48000  # audio rate of the edit
 FIND_SR = 8000  # rate used to find the clips in the take
 # Per cut: seconds from the Start click to the first line (less 0.1 s), seconds from the start of the close
 # line to the end of the last card, and the target length. The full cut was measured in a SPEED=2 rehearsal
-# on 18 Dec 16:47; the short cut (?cut=short, from 'rights' on) was measured on the stage at SPEED=20.
+# on 18 Dec 16:47; the short cut (?cut=short, from 'rights' on) comes from the director timing model.
 CUTS = {
     "full": {"title": 7.0, "tail": 21.2, "target": 118.0, "max": 4.0, "caps": {"title": 1.25, "tail": 1.5}},
-    # the short cut runs about 54 s and plays at real speed: the target sits above its length, so nothing is sped up
-    "short": {"title": 4.5, "tail": 9.3, "target": 60.0, "max": 2.0, "caps": {"title": 1.0, "tail": 1.0}},
+    # the short cut runs about 41 s and plays at real speed: the target sits above its length, so nothing is sped up
+    "short": {"title": 2.4, "tail": 9.3, "target": 45.0, "max": 2.0, "caps": {"title": 1.0, "tail": 1.0}},
 }
 MATCH = 0.6  # a clip that matches less than this is not in the take
 HANDLE = 0.5  # seconds kept at normal speed around every line
