@@ -1,0 +1,14 @@
+You are Grok Build, working headless inside a locked Docker sandbox, on the hackathon project "Once" (Grok Build Hackathon Vienna, 18 Dec 2026). Once is a shared workspace where a team and its AI coding agents run a client project. Antibody is the agent inside Once that checks every other agent's tool call before it runs and makes sure no mistake happens twice. Earlier today you wrote Antibody's guardian core in /work/antibody/ (decide.ts, learn.ts, judge.ts, plugin/hooks/guard.mjs, 12 tests). Read it first.
+
+Your working copy is /work (a git clone; commit there on the current branch). The live host repo is mounted read-only at /src; read /src/app/src/domain.ts (see the Guarded type) for context. Do not modify /src.
+
+TASK: link the hook to the Once server so every decision shows up on the team's board and every agent shares the team's memory.
+In /work/antibody/plugin/hooks/guard.mjs: when the environment has ONCE_URL and ONCE_ROOM (and optionally ONCE_AS, default "you", and ONCE_CLIENT, default "grok-build"), send the tool call to Once BEFORE deciding locally:
+  POST {ONCE_URL}/live/check?room={ONCE_ROOM} with JSON body {"personId": ONCE_AS, "client": ONCE_CLIENT, "tool": <tool name>, "input": <tool input as a string>}
+  The response is JSON {"decision": "allow"|"block"|"ask", "reason": string, "ruleId"?: string, "source": string}.
+  Use Once's decision when the request succeeds within 1500 ms. On any error, timeout or invalid response, fall back to the local decide() exactly as today. Never hang, never crash, never print anything extra on stdout (the hook protocol owns stdout).
+  Keep the existing deny output format exactly (exit code 2, reason on stderr, the JSON deny on stdout).
+Add tests in /work/antibody/test/ using node:test and a stub node:http server on 127.0.0.1 with a random free port: (1) Once says block -> the hook denies with Once's reason; (2) Once says allow for a harmless file edit -> exit 0; (3) Once unreachable (closed port) -> the local decision is used and the attack is still blocked; (4) Once answers slowly (over 1500 ms) -> local fallback within about 2 s; (5) the request body carries personId, client, tool and input. Keep all 12 existing tests passing.
+Update /work/antibody/README.md with 2-3 lines on ONCE_URL, ONCE_ROOM, ONCE_AS, ONCE_CLIENT.
+
+RULES: plain JavaScript in guard.mjs (it already runs under node), TypeScript elsewhere as before, zero dependencies, no secrets, no network except the stub servers in your tests. Do NOT install the plugin into Grok. Small, clear code; no comments that restate the code. Run all tests in /work/antibody/test until they pass, then commit with an imperative message ending in a blank line and "Co-Authored-By: Grok Build <grok@x.ai>". Print a short report: files, the exact test output, anything you could not do.

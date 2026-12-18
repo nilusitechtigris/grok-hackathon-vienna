@@ -10,12 +10,18 @@ export function createVoice(base = '/voice/') {
   const playOne = (file) =>
     new Promise((resolve) => {
       const audio = new Audio(base + file);
+      let watchdog;
       const done = () => {
+        clearTimeout(watchdog);
         playing.delete(audio);
         resolve();
       };
       audio.addEventListener('ended', done, { once: true });
       audio.addEventListener('error', done, { once: true });
+      // 'ended' sometimes never fires, and every later clip waits behind this one, so give up shortly after it should have finished.
+      audio.addEventListener('loadedmetadata', () => {
+        watchdog = setTimeout(done, (Number.isFinite(audio.duration) ? audio.duration : 15) * 1000 + 2000);
+      }, { once: true });
       playing.set(audio, done);
       audio.play().catch(done);
     });

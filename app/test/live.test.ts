@@ -137,7 +137,7 @@ test('connect, status, ask and check refuse bad input at the boundary', async ()
   await bad('/live/ask', { connectionId: id, question: 'Q?', options: ['one'] });
   await bad('/live/ask', { connectionId: id, question: 'Q?', options: ['1', '2', '3', '4', '5'] });
   await bad('/live/ask', { connectionId: id, question: 'Q?', options: ['1', 2] });
-  await bad('/live/check', { personId: 'ghost', tool: 'Bash', input: { command: 'npm test' } });
+  await bad('/live/check', { personId: 'ghost', client: 'cursor', tool: 'Bash', input: { command: 'npm test' } });
   await bad('/live/check', { personId: 'dev', tool: '', input: {} });
   await bad('/live/check', { personId: 'dev', connectionId: 'nobody', tool: 'Bash', input: '' });
   await bad('/live/nowhere', {});
@@ -393,6 +393,22 @@ test('through a tunnel, the human buttons work only in a replay room other than 
   assert.deepEqual(await json(await get('/live/answer', 'lv-tun-live', `&id=${questionId}`)), { pending: true });
   demo.close();
   own.close();
+});
+
+test("a hook's first check connects its person, so the call is judged and shown; a replay room still refuses strangers", async () => {
+  const res = await post('/live/check', 'lv-hook', { personId: 'hook-dev', client: 'claude-code', tool: 'Bash', input: { command: 'npm test' } });
+  assert.equal(res.status, 200);
+  assert.equal((await json(res)).decision, 'allow');
+  const w = watch('lv-hook');
+  const s = (await w.until((fr) => fr.state.guarded.length === 1)).state;
+  assert.deepEqual(s.people.map((p) => p.id), ['hook-dev']);
+  assert.deepEqual(s.connections.map((c) => [c.personId, c.client, c.live]), [['hook-dev', 'claude-code', true]]);
+  assert.equal(s.guarded[0]!.connectionId, s.connections[0]!.id, 'the check is tied to the agent it connected');
+  w.close();
+  const replay = watch('lv-hook-replay');
+  await replay.until((f) => f.state.job?.status === 'briefed');
+  assert.equal((await post('/live/check', 'lv-hook-replay', { personId: 'stranger', client: 'grok-build', tool: 'Bash', input: { command: 'ls' } })).status, 400);
+  replay.close();
 });
 
 test('check blocks a call that touches a client the person has no access to, and leaves everyone else alone', async () => {

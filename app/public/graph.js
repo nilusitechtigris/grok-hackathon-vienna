@@ -40,7 +40,7 @@ const ZONE = {
 const ANTIBODY_SLOT = [3, 0];
 
 const GEO = {
-  full: { cw: 190, ch: 76, w: 172, h: 46, jx: 3, jy: 9, min: 0.45, max: 1.2, pad: 40, bottom: 44, font: 14, chars: 17 },
+  full: { cw: 190, ch: 76, w: 172, h: 46, jx: 3, jy: 9, min: 0.45, max: 1.2, pad: 28, bottom: 44, font: 14, chars: 17 },
   compact: { cw: 60, ch: 34, w: 24, h: 24, jx: 0, jy: 0, min: 0.4, max: 1.15, pad: 12, bottom: 30, font: 14, chars: 12 },
 };
 
@@ -394,15 +394,15 @@ export function mountGraph(host, { mode = 'compact' } = {}) {
     if (changed || host.clientWidth !== size.w || host.clientHeight !== size.h) refit(base > 0 && animate);
   }
 
-  function target() {
+  function target(ids = [...nodes.keys()]) {
     const w = host.clientWidth || (full ? 1280 : 420);
     const h = host.clientHeight || (full ? 800 : 300);
-    if (!nodes.size) return { x: w / 2, y: h / 2, s: 1 };
+    if (!ids.length) return { x: w / 2, y: h / 2, s: 1 };
     let x0 = Infinity;
     let y0 = Infinity;
     let x1 = -Infinity;
     let y1 = -Infinity;
-    for (const id of nodes.keys()) {
+    for (const id of ids) {
       const p = pos.get(id);
       x0 = Math.min(x0, p.x - g.w / 2);
       x1 = Math.max(x1, p.x + g.w / 2);
@@ -453,7 +453,7 @@ export function mountGraph(host, { mode = 'compact' } = {}) {
     else camTween = null;
   }
 
-  const ro = typeof ResizeObserver === 'function' ? new ResizeObserver(() => refit(false)) : null;
+  const ro = typeof ResizeObserver === 'function' ? new ResizeObserver(() => refit(nodes.size > 0)) : null;
   ro?.observe(host);
 
   function setFocus(id) {
@@ -536,43 +536,59 @@ export function mountGraph(host, { mode = 'compact' } = {}) {
     }
   }
 
-  function replay(ms = 6000) {
+  // Redraws the graph in the order it grew. With `only: 'incident'` the rest is drawn at once
+  // and just the attack chain and its rule grow in, each node pulsing as it lands.
+  function replay(ms = 6000, { only } = {}) {
     if (replaying) return replaying.done;
     const final = graph;
+    const finalTones = tones(final);
+    const part = only === 'incident' ? new Set(final.nodes.filter((n) => finalTones.infected.has(n.id) || (n.kind === 'rule' && !n.seeded)).map((n) => n.id)) : null;
+    const late = (it) => !part || (it.kind === 'node' ? part.has(it.n.id) : part.has(it.e.from) || part.has(it.e.to));
     const items = [];
     const seeded = new Set(final.nodes.filter((n) => n.seeded).map((n) => n.id));
     final.nodes.forEach((n, i) => items.push({ kind: 'node', n, at: n.at, seed: n.seeded ? 0 : 1, i }));
     final.edges.forEach((e, i) => items.push({ kind: 'edge', e, at: e.at, seed: seeded.has(e.from) && seeded.has(e.to) ? 0 : 1, i }));
     items.sort((a, b) => a.seed - b.seed || (a.seed ? Date.parse(a.at) - Date.parse(b.at) : 0) || (a.kind === b.kind ? a.i - b.i : a.kind === 'node' ? -1 : 1));
+    if (reduced.matches) return Promise.resolve();
     clear();
     pos = layout(final.nodes, g);
-    toneOf = tones(final);
-    graph = { nodes: [], edges: [] };
-    cam = target();
+    toneOf = finalTones;
+    const shownNodes = [];
+    const shownEdges = [];
+    const steps = items.filter(late);
+    for (const it of items) {
+      if (late(it)) continue;
+      if (it.kind === 'node') shownNodes.push(it.n);
+      else shownEdges.push(it.e);
+    }
+    graph = { nodes: shownNodes.slice(), edges: shownEdges.slice() };
+    for (const n of shownNodes) {
+      const rec = addNode(n);
+      rec.enter = false;
+      paintNode(rec, n);
+    }
+    for (const e of shownEdges) if (nodes.has(e.from) && nodes.has(e.to)) addEdge(e, 0, false);
+    setCounter();
+    cam = target(part ? final.nodes.map((n) => n.id) : undefined);
     applyCam();
     const run = { done: null };
     let resolve;
     run.done = new Promise((r) => (resolve = r));
-    if (reduced.matches) {
-      sync(final, { animate: false });
-      return Promise.resolve();
-    }
     replaying = run;
     const span = Math.max(ms - 700, 200);
     const t0 = performance.now();
     let next = 0;
-    const shownNodes = [];
-    const shownEdges = [];
     const step = (now) => {
       if (replaying !== run) return;
-      const due = Math.floor(((now - t0) / span) * items.length + 1e-6);
+      const due = Math.floor(((now - t0) / span) * steps.length + 1e-6);
       let burst = 0;
-      while (next < items.length && next <= due) {
-        const it = items[next++];
+      while (next < steps.length && next <= due) {
+        const it = steps[next++];
         if (it.kind === 'node') {
           shownNodes.push(it.n);
           graph = { nodes: shownNodes.slice(), edges: shownEdges };
           addNode(it.n, burst++);
+          if (part) pulse(it.n.id, finalTones.node.get(it.n.id) === 'infected' ? 'infected' : 'protected');
         } else if (nodes.has(it.e.from) && nodes.has(it.e.to)) {
           shownEdges.push(it.e);
           graph = { nodes: shownNodes, edges: shownEdges.slice() };
@@ -580,8 +596,8 @@ export function mountGraph(host, { mode = 'compact' } = {}) {
         }
       }
       setCounter();
-      refit(true);
-      if (next < items.length) frame2 = requestAnimationFrame(step);
+      if (!part) refit(true);
+      if (next < steps.length) frame2 = requestAnimationFrame(step);
       else finish();
     };
     let frame2 = requestAnimationFrame(step);

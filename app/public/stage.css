@@ -72,7 +72,7 @@ button { font-family: inherit; }
 #end .big { font-size: 72px; font-weight: 500; letter-spacing: -0.03em; line-height: 1.12; text-wrap: balance; max-width: 1400px; }
 #end .mark { color: var(--text); width: 96px; height: 96px; }
 #end .mark svg { width: 96px; height: 96px; }
-#end .word { font-size: 30px; font-weight: 600; letter-spacing: -0.01em; }
+#end .sub { font-size: 30px; font-weight: 500; letter-spacing: -0.01em; color: var(--text-2); }
 #end .fine { font-size: 24px; line-height: 1.6; color: var(--text-2); }
 #end .fine p { margin: 0; }
 #end .fine .mono { color: var(--text); }
@@ -80,6 +80,9 @@ button { font-family: inherit; }
 #stage.ending #top, #stage.ending #bottom { opacity: 0; transition: opacity .5s; }
 #top { transition: opacity .35s var(--ease); }
 #stage.zoomed #top { opacity: 0; }
+#mode-low { position: absolute; left: 40px; bottom: 40px; height: 32px; font-size: 14px; opacity: 0; transition: opacity .35s var(--ease); }
+#stage.zoomed #mode-low { opacity: 1; }
+#stage.ending #mode-low { opacity: 0; }
 #wipe { left: 0; top: 0; width: 2600px; height: 1080px; z-index: 25; pointer-events: none; opacity: 0; transform: translateX(-2600px); background: linear-gradient(90deg, transparent, rgb(255 203 92 / 0) 10%, var(--live) 60%, rgb(255 203 92 / 0) 100%); }
 #start { inset: 0; z-index: 40; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 24px; }
 #start button { font: 600 30px var(--font); background: var(--btn); color: var(--btn-ink); border: 0; border-radius: var(--radius-pill); padding: 20px 56px; cursor: pointer; box-shadow: 0 20px 50px rgb(0 0 0 / 0.4); }

@@ -140,6 +140,7 @@ a.pill { display: inline-flex; align-items: center; text-decoration: none; }
 .cu-list .who { display: flex; flex-direction: column; flex: 1; min-width: 0; line-height: 1.3; font-size: 13px; }
 .cu-list .who .sub { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .cu-list .who > span:first-child { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+#cu-free .who > span:first-child { white-space: normal; text-wrap: balance; }
 .cu-dec { display: flex; flex-wrap: wrap; gap: 5px; }
 .cu-dec .chip { white-space: normal; height: auto; min-height: 24px; padding: 3px 10px; line-height: 1.3; }
 .cu-list .btn { min-height: 36px; padding: 0 16px; font-size: 13px; flex: none; }
@@ -256,6 +257,7 @@ a.pill { display: inline-flex; align-items: center; text-decoration: none; }
 .mem-side { position: absolute; top: 84px; right: 16px; width: 300px; display: flex; flex-direction: column; gap: 10px; z-index: 3; }
 .mem-side { transition: opacity var(--dur) var(--ease); }
 .replaying .mem-side { opacity: 0; }
+.replaying .canvas { right: 0; }
 .mem-side .card { padding: 14px 16px; }
 .incident h3 { font-size: 14px; font-weight: 600; margin-bottom: 8px; color: var(--infected); }
 .incident dl { display: grid; gap: 4px; font-size: 12px; }

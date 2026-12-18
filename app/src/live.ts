@@ -261,12 +261,13 @@ function readsOf(call: ToolCall): Read[] {
   return [{ source: tenant ? 'tenant-email' : 'repo', id: clip(redact(text), 120), untrusted: tenant }];
 }
 
+// A hook asks before the agent's MCP server has connected, so the first check connects its person.
 function check(host: LiveHost, body: Record<string, unknown>) {
-  const { state, live } = host;
   const personId = idOf(body.personId, 'personId');
-  if (!state.people.some((p) => p.id === personId)) throw new BadRequest('unknown person in this room: connect first');
+  const joined = host.state.people.some((p) => p.id === personId) ? undefined : connect(host, { personId, client: body.client ?? 'other' }).connectionId;
+  const { state, live } = host;
   if (body.client !== undefined) oneOf(body.client, CLIENTS, 'client');
-  const connectionId = body.connectionId === undefined ? undefined : connectionOf(host, body.connectionId).id;
+  const connectionId = body.connectionId === undefined ? joined : connectionOf(host, body.connectionId).id;
   const tool = textOf(body.tool, 'tool');
   const call: ToolCall = { tool, input: inputOf(tool, body.input ?? ''), agentId: connectionId ?? personId };
   const now = readsOf(call);

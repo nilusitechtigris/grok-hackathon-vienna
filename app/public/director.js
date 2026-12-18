@@ -80,10 +80,14 @@ function stopDrift() {
   const c = readCam(); drift.cancel(); drift = null;
   world.style.transform = tf(c); cam = c;
 }
-function clampCam(s, cx, cy) {
-  const sc = Math.min(s, 1.8);
+// The caption band covers the bottom of the stage, so a target is centred in the area above it
+// and the zoom never exceeds what fits there.
+const SAFE = { top: 30, bottom: 200 };
+function clampCam(s, cx, cy, w = 0, h = 0) {
+  const room = VH - SAFE.top - SAFE.bottom;
+  const sc = Math.max(1, Math.min(s, 1.8, room / (h + 48), (W - 96) / (w + 48)));
   const tx = Math.min(0, Math.max(W - sc * W, W / 2 - sc * cx));
-  const ty = Math.min(0, Math.max(VH - sc * VH, VH / 2 - sc * cy));
+  const ty = Math.min(0, Math.max(VH - sc * VH, SAFE.top + room / 2 - sc * cy));
   return { s: sc, tx, ty };
 }
 async function camTo(t, ms = 1050) {
@@ -104,7 +108,7 @@ async function wide() {
   drift = world.animate([{ transform: tf(cam) }, { transform: tf(to) }], { duration: 16000, easing: 'ease-in-out', direction: 'alternate', iterations: Infinity });
 }
 // Same framing for the attack and the second, silent time: the board plus the phone in the corner.
-const shot = () => camTo(clampCam(1.08, 960, 512), 1100);
+const shot = () => camTo({ s: 1.08, tx: W / 2 - 1.08 * 960, ty: VH / 2 - 1.08 * 512 }, 1100);
 
 const slot = { main: 'main', ana: 'main', phone: 'right', wei: 'right' };
 function show(name) {
@@ -113,9 +117,9 @@ function show(name) {
 }
 const hide = (name) => box(name).classList.add('hidden');
 
-async function findEl(name, dir, timeout = 8000) {
+async function findEl(name, dir, timeout = 8000, reveal = true) {
   const end = performance.now() + timeout;
-  show(name);
+  if (reveal) show(name);
   const sel = `[data-dir="${String(dir).replace(/"/g, '')}"]`;
   for (;;) {
     await tick();
@@ -135,16 +139,30 @@ function resolveDir(spec) {
 }
 
 function worldPoint(name, el) {
-  el.scrollIntoView({ block: 'center', inline: 'center' });
-  const r = el.getBoundingClientRect(), b = box(name);
-  return { x: b.offsetLeft + r.left + r.width / 2, y: b.offsetTop + r.top + r.height / 2 };
+  const b = box(name), seen = el.getBoundingClientRect();
+  if (seen.top < 0 || seen.left < 0 || seen.bottom > b.offsetHeight || seen.right > b.offsetWidth) el.scrollIntoView({ block: 'center', inline: 'center' });
+  const r = el.getBoundingClientRect();
+  return { x: b.offsetLeft + r.left + r.width / 2, y: b.offsetTop + r.top + r.height / 2, w: r.width, h: r.height };
+}
+// One box around several elements of a frame, in world coordinates.
+function worldBox(name, els) {
+  const b = box(name);
+  let x0 = Infinity, y0 = Infinity, x1 = -Infinity, y1 = -Infinity;
+  for (const el of els) {
+    const r = el.getBoundingClientRect();
+    if (!r.width || !r.height) continue;
+    x0 = Math.min(x0, r.left); y0 = Math.min(y0, r.top); x1 = Math.max(x1, r.right); y1 = Math.max(y1, r.bottom);
+  }
+  if (x1 < x0) return null;
+  return { x: b.offsetLeft + (x0 + x1) / 2, y: b.offsetTop + (y0 + y1) / 2, w: x1 - x0, h: y1 - y0 };
 }
 const toCanvas = (p) => ({ x: cam.tx + cam.s * p.x, y: cam.ty + cam.s * p.y });
 
 async function focus(name, dirSpec, scale = 1.5, hold = 1000, timeout) {
-  const el = await findEl(name, resolveDir(dirSpec), timeout);
+  const dir = resolveDir(dirSpec), el = await findEl(name, dir, timeout);
+  log('focus', name, dir);
   const p = worldPoint(name, el);
-  await camTo(clampCam(scale, p.x, p.y));
+  await camTo(clampCam(scale, p.x, p.y, p.w, p.h));
   await pause(Math.max(hold, 1000));
   return el;
 }
@@ -215,9 +233,9 @@ function waitFor(label, pred, timeout) {
   });
 }
 
-// About 20 characters per second: the next caption waits for the last one to be read, at most 1.3 s.
+// A caption follows its voice line: it waits for the last one to be read, but never more than half a second.
 async function caption(text) {
-  const left = Math.min(1300, capReadyAt - performance.now());
+  const left = Math.min(500, capReadyAt - performance.now());
   if (left > 0) await pause(left);
   const c = $('caption');
   c.style.opacity = 0; await sleep(200);
@@ -232,6 +250,7 @@ function note(text, ms) {
 const urls = {
   main: () => `/?room=${room}&as=you&film=1${themeQ}`,
   phone: () => `/phone?room=${room}&as=you&film=1${themeQ}`,
+  team: () => `/team.html?room=${room}&as=you&film=1${themeQ}`,
   ana: () => `${joinPath}?room=${room}&as=ana&device=desktop&film=1${themeQ}`,
   wei: () => `${joinPath}?room=${room}&as=wei&device=phone&mirror=1&film=1${themeQ}`,
 };
@@ -261,16 +280,17 @@ const fill = (t) => {
 };
 async function end(cards) {
   cursor.style.opacity = 0;
-  await rig.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 900, easing: 'ease-in' }).finished;
+  await rig.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 500, easing: 'ease-in' }).finished;
   rig.style.opacity = 0;
   stage.classList.add('ending');
   const e = $('end'); e.classList.add('on');
   const mark = await fetch('/once-mark.svg').then((r) => r.text()).catch(() => '');
   for (const [i, c] of cards.entries()) {
     const inner = document.createElement('div'); inner.className = 'inner';
-    if (c.kind === 'claim') inner.innerHTML = `<div class="mark">${mark}</div><div class="big"></div><div class="word">Once</div>`;
-    else if (c.kind === 'line') inner.innerHTML = '<div class="big"></div>';
+    if (c.kind === 'claim') inner.innerHTML = `<div class="mark">${mark}</div><div class="big"></div>`;
+    else if (c.kind === 'line') inner.innerHTML = '<div class="big"></div>' + (c.sub ? '<div class="sub"></div>' : '');
     else inner.innerHTML = '<div class="fine"></div>';
+    if (c.sub) inner.querySelector('.sub').textContent = c.sub;
     if (c.text) inner.querySelector('.big').textContent = c.text;
     else for (const l of c.lines) { const p = document.createElement('p'); p.textContent = fill(l); inner.querySelector('.fine').append(p); }
     inner.style.opacity = 0; e.replaceChildren(inner);
@@ -297,19 +317,42 @@ async function handle(name, key, timeout = 6000) {
     await sleep(100);
   }
 }
-async function view(name, which) {
+async function view(name, which, ms = 900) {
   const fn = await handle(name, 'onceView');
   fn(which);
   log('view', which);
-  await pause(900);
+  await pause(ms);
 }
-async function replay(name, ms, scale) {
+// Swaps the page inside a frame behind a short fade: the team panel and back to the board.
+async function goto(name, page, then) {
+  const b = box(name), f = iframe(name);
+  b.classList.add('hidden');
+  await pause(350);
+  try {
+    const loaded = new Promise((r) => f.addEventListener('load', r, { once: true }));
+    f.src = urls[page]();
+    await Promise.race([loaded, sleep(5000)]);
+    if (then) (await handle(name, 'onceView'))(then);
+    await pause(350);
+  } finally {
+    b.classList.remove('hidden');
+  }
+  log('goto', name, page, then || '');
+}
+const drawn = (name) => win(name)?.document?.querySelectorAll('#graph-full .gx-node') ?? [];
+// The whole memory redrawn from empty, or with `part: 'incident'` only the attack chain and its rule,
+// with the camera on the chain and the incident card beside it.
+async function replay(name, ms, scale, part) {
   const graph = await handle(name, 'onceGraph');
+  for (const end = performance.now() + 3000; !drawn(name).length && performance.now() < end; ) await pause(100);
   const b = box(name);
-  const push = camTo(clampCam(scale, b.offsetLeft + b.offsetWidth / 2, b.offsetTop + b.offsetHeight / 2), ms);
-  const run = Promise.resolve(graph.replay(ms)).catch(() => {});
+  let at = { x: b.offsetLeft + b.offsetWidth / 2, y: b.offsetTop + b.offsetHeight / 2 };
+  if (part) at = worldBox(name, win(name)?.document?.querySelectorAll('#graph-full .gx-node.t-infected, #graph-full .gx-node.k-rule, #mem-side') ?? []) ?? at;
+  const push = camTo(clampCam(scale, at.x, at.y, at.w, at.h), part ? 1000 : ms);
+  if (part) await pause(450);
+  const run = Promise.resolve(graph.replay(ms, part ? { only: part } : undefined)).catch(() => {});
   await Promise.all([push, Promise.race([run, sleep(ms + 4000)])]);
-  log('replay done');
+  log('replay done', part || 'all');
 }
 
 async function runStep(st) {
@@ -325,6 +368,8 @@ async function runStep(st) {
     case 'note': note(st.text, st.ms); break;
     case 'caption': await caption(st.text); break;
     case 'wait': await waitFor(st.label, st.until, st.timeout); break;
+    // Waits until a frame has painted a target, without bringing that frame forward.
+    case 'ready': await findEl(st.frame, resolveDir(st.dir), st.timeout, false); log('ready', st.frame, st.dir); break;
     case 'focus': await focus(st.frame, st.dir, st.scale, st.hold, st.optional ? 3000 : undefined); break;
     case 'focusEach': {
       let dirs = [];
@@ -338,8 +383,9 @@ async function runStep(st) {
     case 'open': await open(st.frame); break;
     case 'show': show(st.frame); break;
     case 'hide': hide(st.frame); break;
-    case 'view': await view(st.frame, st.name); break;
-    case 'replay': await replay(st.frame, st.ms, st.scale); break;
+    case 'view': await view(st.frame, st.name, st.ms); break;
+    case 'goto': await goto(st.frame, st.page, st.view); break;
+    case 'replay': await replay(st.frame, st.ms, st.scale, st.part); break;
     case 'hold': await pause(st.ms); break;
     case 'wipe': await wipe(); break;
     case 'end': await end(st.cards); break;
@@ -368,7 +414,8 @@ async function run() {
       try {
         for (const st of beat.steps) {
           if (my !== token) throw new Cancel();
-          try { await runStep(st); } catch (e) { if (!(e instanceof Skip && st.optional)) throw e; log('optional step skipped', st.do); }
+          // A camera move that finds no target is dropped; the beat's waits and clicks still run.
+          try { await runStep(st); } catch (e) { if (!(e instanceof Skip && (st.optional || st.do === 'focus'))) throw e; log('step skipped', st.do); }
         }
       } catch (e) { if (!(e instanceof Skip)) throw e; log('beat skipped', beat.id); }
     }
@@ -387,6 +434,7 @@ setInterval(() => {
   Object.values(s.timeline ?? {}).forEach((l) => l.forEach((e) => see(e.at)));
   if (t) $('clock').textContent = new Date(t).toLocaleTimeString('de-AT', { hour: '2-digit', minute: '2-digit', timeZone: 'Europe/Vienna' });
   $('mode').textContent = s.mode === 'replay' ? 'Scripted run · same event stream a real agent uses' : 'Live run';
+  $('mode-low').textContent = s.mode === 'replay' ? 'Scripted run' : 'Live run';
 }, 250);
 
 $('go').addEventListener('click', () => { audio = new AudioContext(); $('start').classList.add('gone'); run(); });

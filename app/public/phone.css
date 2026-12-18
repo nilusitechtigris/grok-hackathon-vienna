@@ -13,14 +13,14 @@ ul { list-style: none; }
 .mark-anti { --m: url(/antibody-mark.svg); width: 14px; height: 14px; }
 .sub { font-size: 12px; color: var(--text-2); }
 
-.phone-page { max-width: 430px; min-height: 100vh; margin: 0 auto; padding: 18px 16px 28px; display: flex; flex-direction: column; gap: 16px; }
+.phone-page { max-width: 430px; min-height: 100vh; margin: 0 auto; padding: 18px 16px 16px; display: flex; flex-direction: column; gap: 14px; }
 .film .phone-page { height: 100vh; min-height: 0; overflow: hidden; }
 
-.ph-top { display: flex; align-items: center; gap: 10px; padding: 2px 4px 0; }
+.ph-top { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 10px; padding: 2px 4px 0; }
 .ph-title { display: flex; flex-direction: column; min-width: 0; line-height: 1.25; }
 .ph-title b { font-size: 15px; font-weight: 600; text-wrap: balance; }
-.ph-top .chip { margin-left: auto; flex: none; }
-.ph-title { flex: 1; }
+.ph-top .chip { margin-left: 32px; flex: none; }
+.ph-title { flex: 1 0 calc(100% - 40px); }
 .ph-top .chip #counts { font-variant-numeric: tabular-nums; }
 
 .arm { align-self: flex-start; height: 32px; padding: 0 14px; font-size: 13px; cursor: pointer; background: var(--accent-soft); border-color: transparent; color: var(--text); }
@@ -31,7 +31,7 @@ ul { list-style: none; }
 .pcard h1 { font-size: 27px; line-height: 1.12; font-weight: 600; letter-spacing: -0.025em; text-wrap: balance; }
 .pcard .q { font-size: 18px; line-height: 1.35; font-weight: 500; color: var(--text); }
 .pcard .why { font-size: 15px; line-height: 1.45; color: var(--text-2); }
-.pcard .code { padding: 10px 12px; border-radius: 12px; background: rgb(0 0 0 / 0.36); border: 1px solid var(--line); font-family: var(--mono); font-size: 12px; line-height: 1.5; color: var(--text); overflow-wrap: anywhere; }
+.pcard .code { padding: 10px 12px; border-radius: 12px; background: rgb(0 0 0 / 0.36); border: 1px solid var(--line); font-family: var(--mono); font-size: 13px; line-height: 1.5; color: var(--text); overflow-wrap: anywhere; }
 .pcard .code .p { color: var(--text-3); user-select: none; }
 .btns { display: flex; flex-direction: column; gap: 10px; margin-top: 6px; }
 .btns .btn { min-height: 56px; width: 100%; font-size: 16px; text-decoration: none; }

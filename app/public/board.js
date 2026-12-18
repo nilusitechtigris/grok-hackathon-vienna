@@ -72,10 +72,10 @@ function mountFull() {
   if (!handle) return;
   full = {
     ...handle,
-    replay: (ms) => {
+    replay: (ms, opts) => {
       replaying = true;
-      $('memory-view').classList.add('replaying');
-      return Promise.resolve(guard(() => handle.replay(ms))).finally(() => {
+      $('memory-view').classList.toggle('replaying', !opts?.only);
+      return Promise.resolve(guard(() => handle.replay(ms, opts))).finally(() => {
         replaying = false;
         $('memory-view').classList.remove('replaying');
         guard(() => handle.update(S));

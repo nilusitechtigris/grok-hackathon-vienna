@@ -4,7 +4,7 @@ import { beats } from '../public/film.js';
 
 const DOS = new Set([
   'title', 'boot', 'reveal', 'note', 'caption', 'wait', 'focus', 'focusEach', 'wide', 'shot', 'click',
-  'open', 'show', 'hide', 'view', 'replay', 'hold', 'wipe', 'end',
+  'open', 'show', 'hide', 'view', 'goto', 'ready', 'replay', 'hold', 'wipe', 'end',
 ]);
 const FRAMES = new Set(['main', 'ana', 'phone', 'wei']);
 const DIRS = new Set([
@@ -12,7 +12,7 @@ const DIRS = new Set([
   'answer', 'hold', 'evidence', 'quarantine', 'keep', 'rule', 'incident', 'merge', 'merge-ship', 'live', 'antibody',
   'sources', 'source', 'agent-badge', 'commit', 'nav', 'memory-view', 'graph-counter',
   'join-card', 'join-continue', 'agent', 'mcp-command', 'mcp-copy', 'mcp-waiting', 'mcp-connected', 'open-board',
-  'phone-card',
+  'phone-card', 'clients', 'member',
 ]);
 
 const fixture = {
@@ -27,8 +27,18 @@ const steps = beats.flatMap((b: any) => b.steps.map((s: any) => ({ beat: b.id, s
 const dirOf = (s: any) => String(typeof s.dir === 'function' ? s.dir(fixture) : s.dir);
 const checkDir = (d: string) => assert.ok(DIRS.has(d.split(':')[0]), `unknown data-dir ${d}`);
 
-test('the film has the eleven beats of the v2 table, in order', () => {
-  assert.deepEqual(beats.map((b: any) => b.id), ['title', 'email', 'brief', 'team', 'catchup', 'work', 'attack', 'never-twice', 'ship', 'memory', 'close']);
+test('the film has the eleven beats of the v2 table and the v3 rights beat, in order', () => {
+  assert.deepEqual(beats.map((b: any) => b.id), ['title', 'email', 'brief', 'team', 'catchup', 'work', 'attack', 'never-twice', 'ship', 'rights', 'memory', 'close']);
+});
+
+test('the rights beat shows the team panel in the main frame, then returns to the board for the memory replay', () => {
+  const rights = (beats as any[]).find((b) => b.id === 'rights').steps;
+  const gotos = rights.filter((s: any) => s.do === 'goto');
+  assert.deepEqual(gotos.map((s: any) => [s.frame, s.page]), [['main', 'team'], ['main', 'main']]);
+  assert.equal(gotos[1].view, 'memory');
+  assert.deepEqual(rights.filter((s: any) => s.do === 'focus').map((s: any) => s.dir), ['clients', 'member:wei']);
+  assert.deepEqual(rights.filter((s: any) => s.do === 'caption').map((s: any) => s.text), ['One workspace for every client.', 'Every person, and every agent, with their own rights.']);
+  assert.ok(rights.some((s: any) => s.do === 'note' && /fictional/.test(s.text)), 'the demo workspace is labelled fictional');
 });
 
 test('every step has a known do', () => {
@@ -36,17 +46,18 @@ test('every step has a known do', () => {
 });
 
 test('focus and click targets name a frame and a contract data-dir', () => {
-  for (const { s } of steps.filter(({ s }: any) => ['focus', 'click', 'focusEach'].includes(s.do))) {
+  for (const { s } of steps.filter(({ s }: any) => ['focus', 'click', 'focusEach', 'ready'].includes(s.do))) {
     assert.ok(FRAMES.has(s.frame), `bad frame ${s.frame}`);
     if (s.do === 'focusEach') s.list(fixture).forEach(checkDir);
     else checkDir(dirOf(s));
   }
 });
 
-test('open, show, hide, view and replay name a frame', () => {
-  for (const { s } of steps.filter(({ s }: any) => ['open', 'show', 'hide', 'view', 'replay'].includes(s.do))) {
+test('open, show, hide, view, goto and replay name a frame', () => {
+  for (const { s } of steps.filter(({ s }: any) => ['open', 'show', 'hide', 'view', 'goto', 'replay'].includes(s.do))) {
     assert.ok(FRAMES.has(s.frame), `bad frame ${s.frame}`);
   }
+  for (const { s } of steps.filter(({ s }: any) => s.do === 'goto')) assert.ok(['main', 'team'].includes(s.page), `bad page ${s.page}`);
   for (const { s } of steps.filter(({ s }: any) => s.do === 'view')) assert.ok(['board', 'memory'].includes(s.name), `bad view ${s.name}`);
   for (const { s } of steps.filter(({ s }: any) => s.do === 'open')) assert.ok(['ana', 'wei'].includes(s.frame), `open ${s.frame}`);
 });
@@ -64,8 +75,15 @@ test('camera moves stay at 1.8x or less and hold at least a second', () => {
   }
 });
 
-test('captions are short, one idea each', () => {
-  for (const { beat, s } of steps.filter(({ s }: any) => s.do === 'caption')) assert.ok(s.text.length <= 60, `${beat}: ${s.text.length} chars`);
+test('captions are one narration sentence each and fit one line', () => {
+  for (const { beat, s } of steps.filter(({ s }: any) => s.do === 'caption')) assert.ok(s.text.length <= 70, `${beat}: ${s.text.length} chars`);
+});
+
+test('every beat with a voice clip opens on its caption, before any camera move', () => {
+  for (const b of (beats as any[]).filter((b) => !['title', 'close'].includes(b.id))) {
+    const first = b.steps.find((s: any) => !['show', 'hide', 'note'].includes(s.do));
+    assert.equal(first.do, 'caption', `${b.id} opens on ${first.do}`);
+  }
 });
 
 test('the wait predicates tolerate the sample state', () => {
@@ -80,12 +98,12 @@ test('the cursor clicks only the human decisions', () => {
 test('beats 7 and 8 share one framing: the board and the phone in the corner', () => {
   const at = (id: string) => (beats as any[]).find((b) => b.id === id).steps.map((s: any) => s.do);
   assert.equal(at('attack').at(-2), 'shot');
-  assert.equal(at('never-twice')[1], 'shot');
+  assert.ok(at('never-twice').includes('shot'));
 });
 
-test('beat 8 redraws the memory so the incident is seen growing', () => {
-  const at = (id: string) => (beats as any[]).find((b) => b.id === id).steps.map((s: any) => s.do);
-  assert.deepEqual(at('never-twice').slice(0, 3), ['view', 'shot', 'replay']);
+test('beat 8 opens the memory and draws only the incident chain into it', () => {
+  const steps8 = (beats as any[]).find((b) => b.id === 'never-twice').steps.filter((s: any) => !['caption', 'note'].includes(s.do));
+  assert.deepEqual(steps8.slice(0, 2).map((s: any) => [s.do, s.name ?? s.part]), [['view', 'memory'], ['replay', 'incident']]);
 });
 
 test('the film text claims nothing the run does not do', () => {
@@ -98,8 +116,9 @@ test('the film text claims nothing the run does not do', () => {
 
 test('the closing cards give the eval numbers with their source and mark the rest scripted', () => {
   const close = (beats as any[]).find((b) => b.id === 'close').steps.find((s: any) => s.do === 'end');
-  const text = close.cards.map((c: any) => [c.text, ...(c.lines ?? [])].join(' ')).join(' ');
-  for (const needle of ['Make mistakes. Just never the same one twice.', 'Built today in Vienna by one person and their agents.', 'eval/results.json', '11 of 20', '24 harmless', '[after: pending]', 'scripted']) {
+  const text = close.cards.map((c: any) => [c.text, c.sub, ...(c.lines ?? [])].join(' ')).join(' ');
+  assert.deepEqual(close.cards.slice(0, 3).map((c: any) => c.text), ['Everyone tells their AI: make no mistakes.', 'We say: make them once.', 'This is Once.'], 'the first cards say what close-you.m4a says');
+  for (const needle of ['Make mistakes. Just never the same one twice.', 'Built today in Vienna by one person and their agents.', 'eval/results.json', '11 of 20', '100 of 100', '40 harmless', 'not a certification', 'scripted']) {
     assert.ok(text.includes(needle), `missing "${needle}"`);
   }
 });
