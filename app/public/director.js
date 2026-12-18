@@ -251,7 +251,13 @@ async function click(name, dirSpec, scale, keep, optional) {
   rp.animate([{ transform: 'scale(.3)', opacity: 0.9 }, { transform: 'scale(2.2)', opacity: 0 }], { duration: 600, easing: 'ease-out' }).finished.then(() => rp.remove());
   el.animate([{ transform: 'scale(1)' }, { transform: 'scale(.97)' }, { transform: 'scale(1)' }], { duration: 180 });
   await sleep(110);
+  // A link swaps the frame's page: the frame fades out first and returns once the new page has loaded,
+  // so the moment between two pages is never on screen.
+  const leaves = !!el.closest('a[href]');
+  const loaded = new Promise((r) => iframe(name).addEventListener('load', r, { once: true }));
+  if (leaves) { clearSpot(); box(name).classList.add('hidden'); await sleep(350); }
   el.click();
+  if (leaves) { await Promise.race([loaded, sleep(4000)]); await sleep(250); box(name).classList.remove('hidden'); }
   log('click', name, dir);
   await sleep(140); cursor.classList.remove('press');
   await pause(900);
