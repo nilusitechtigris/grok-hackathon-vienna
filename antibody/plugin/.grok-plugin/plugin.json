@@ -1,0 +1,5 @@
+{
+  "name": "antibody",
+  "version": "0.0.1",
+  "description": "PreToolUse guardian: block secrets and untrusted data from leaving for hosts outside memory."
+}
