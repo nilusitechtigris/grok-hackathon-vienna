@@ -20,13 +20,17 @@ CLIPS = ["email", "brief", "team", "catchup", "work", "attack", "never-twice", "
 MUSIC = ROOT / "media/once-felt-piano-under-voice.mp3"
 SR = 48000  # audio rate of the edit
 FIND_SR = 8000  # rate used to find the clips in the take
-TARGET = 118.0  # seconds, under the 2:00 limit
-TITLE = 7.0  # from the Start click to the first line, less 0.1 s (SPEED=2 rehearsal, 18 Dec 16:47)
-TAIL = 21.2  # from the start of the close line to the end of the last card (same rehearsal)
+# Per cut: seconds from the Start click to the first line (less 0.1 s), seconds from the start of the close
+# line to the end of the last card, and the target length. The full cut was measured in a SPEED=2 rehearsal
+# on 18 Dec 16:47; the short cut (?cut=short, from 'rights' on) comes from the director timing model.
+CUTS = {
+    "full": {"title": 7.0, "tail": 21.2, "target": 118.0, "max": 4.0, "caps": {"title": 1.25, "tail": 1.5}},
+    # the short cut runs about 41 s and plays at real speed: the target sits above its length, so nothing is sped up
+    "short": {"title": 2.4, "tail": 9.3, "target": 45.0, "max": 2.0, "caps": {"title": 1.0, "tail": 1.0}},
+}
+MATCH = 0.6  # a clip that matches less than this is not in the take
 HANDLE = 0.5  # seconds kept at normal speed around every line
 SHORT = 3.0  # silent stretches up to this long stay at normal speed
-MAX_SPEED = 4.0
-SPEED_CAP = {"title": 1.25, "tail": 1.5}  # cards must stay readable
 DUCK_DB = 4.0  # the music dips this much under the voice
 
 
@@ -40,22 +44,22 @@ def clip_path(name):
     return ROOT / "app/public/voice" / (f"{name}.m4a" if name == "close-you" else f"{name}.mp3")
 
 
-def locate(take, clip, start):
-    """Sample offset (at FIND_SR) where `clip` best matches `take` after `start`, and the normalized score."""
-    seg = take[start:start + FIND_SR * 120]
+def locate(take, clip):
+    """Sample offset (at FIND_SR) where `clip` best matches `take`, and the normalized score."""
+    seg = take
     size = 1 << (len(seg) + len(clip)).bit_length()
     corr = np.fft.irfft(np.fft.rfft(seg, size) * np.conj(np.fft.rfft(clip, size)), size)[: len(seg) - len(clip) + 1]
     power = np.concatenate([[0.0], np.cumsum(seg.astype(np.float64) ** 2)])
     energy = np.sqrt(np.maximum(power[len(clip):] - power[: -len(clip)], 1e-12)) * np.linalg.norm(clip)
     score = corr / energy
     i = int(np.argmax(score))
-    return start + i, float(score[i])
+    return i, float(score[i])
 
 
-def plan(lines, take_end):
+def plan(lines, take_end, cut):
     """Segments (start, end, kind) in take time, covering the film from the title card to the last card."""
-    start = max(0.0, lines[0][0] - TITLE)
-    end = min(take_end, lines[-1][0] + TAIL)
+    start = max(0.0, lines[0][0] - cut["title"])
+    end = min(take_end, lines[-1][0] + cut["tail"])
     cuts = [(start, "title")]
     for a, b in lines:
         cuts += [(a - HANDLE, "line"), (b + HANDLE, "gap")]
@@ -67,24 +71,24 @@ def plan(lines, take_end):
     return segs
 
 
-def speeds(segs, f):
+def speeds(segs, f, cut):
     out = []
     for a, b, kind in segs:
         if kind == "line" or (kind == "gap" and b - a <= SHORT):
             out.append(1.0)
         else:
-            out.append(min(f, SPEED_CAP.get(kind, MAX_SPEED)))
+            out.append(min(f, cut["caps"].get(kind, cut["max"])))
     return out
 
 
-def solve(segs):
-    total = lambda f: sum((b - a) / s for (a, b, _), s in zip(segs, speeds(segs, f)))
-    if total(1.0) <= TARGET:
+def solve(segs, cut):
+    total = lambda f: sum((b - a) / s for (a, b, _), s in zip(segs, speeds(segs, f, cut)))
+    if total(1.0) <= cut["target"]:
         return 1.0, total(1.0)
-    lo, hi = 1.0, MAX_SPEED
+    lo, hi = 1.0, cut["max"]
     for _ in range(60):
         mid = (lo + hi) / 2
-        lo, hi = (mid, hi) if total(mid) > TARGET else (lo, mid)
+        lo, hi = (mid, hi) if total(mid) > cut["target"] else (lo, mid)
     return hi, total(hi)
 
 
@@ -123,19 +127,29 @@ def main(take_path, out_path=ROOT / "media/once-film.mp4"):
     take_end = float(probe["format"]["duration"])
 
     take = decode(take_path, FIND_SR, 1)[:, 0]
-    lines, cursor = [], 0
+    found = []  # each clip is searched in the whole take: the short cut plays them in another order
     for name in CLIPS:
         clip = decode(clip_path(name), FIND_SR, 1)[:, 0]
-        at, score = locate(take, clip, cursor)
-        if score < 0.4:
-            sys.exit(f"Could not find {name} in the take (best match {score:.2f}). Was the system audio recorded?")
-        lines.append((at / FIND_SR, (at + len(clip)) / FIND_SR))
-        cursor = at + len(clip)
+        at, score = locate(take, clip)
+        if score < MATCH:
+            print(f"{name:12s} not in the take (best match {score:.2f})")
+            continue
+        found.append((at / FIND_SR, (at + len(clip)) / FIND_SR, name))
         print(f"{name:12s} at {at / FIND_SR:7.2f}s  match {score:.2f}")
+    found.sort()
+    if any(b1 > a2 for (_, b1, _), (a2, _, _) in zip(found, found[1:])):
+        sys.exit("Two clips overlap in the take; this is not a film recording.")
+    names = [n for _, _, n in found]
+    lines = [(a, b) for a, b, _ in found]
+    kind = "full" if names and names[0] == "email" else "short"
+    if len(names) < 3 or names[-1] != "close-you":
+        sys.exit(f"Found only {names}. Was the system audio recorded, and did the film run to its close?")
+    cut = CUTS[kind]
+    print(f"{kind} cut, aiming for {cut['target']:.0f}s")
 
-    segs = plan(lines, take_end)
-    f, total = solve(segs)
-    rate = speeds(segs, f)
+    segs = plan(lines, take_end, cut)
+    f, total = solve(segs, cut)
+    rate = speeds(segs, f, cut)
     print(f"silent stretches at {f:.2f}x, edit {total:.1f}s from {segs[-1][1] - segs[0][0]:.1f}s")
 
     starts, t = [], 0.0
@@ -145,7 +159,7 @@ def main(take_path, out_path=ROOT / "media/once-film.mp4"):
     n_out = int(round(total * SR))
     voice = np.zeros((n_out, 2), np.float32)
     placed = []
-    for name, (a, _) in zip(CLIPS, lines):
+    for name, (a, _) in zip(names, lines):
         k = next(i for i, (sa, sb, kind) in enumerate(segs) if kind == "line" and sa <= a < sb)
         at = int(round((starts[k] + (a - segs[k][0])) * SR))
         clip = decode(clip_path(name), SR, 2)[: n_out - at]

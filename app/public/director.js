@@ -1,5 +1,7 @@
-import { beats } from './film.js';
 import { createVoice } from './voice.js';
+// ?cut=short plays the 30-second cut; anything else plays the full film.
+const SHORT = new URLSearchParams(location.search).get('cut') === 'short';
+const { beats } = await import(SHORT ? './film-short.js' : './film.js');
 
 const $ = (id) => document.getElementById(id);
 const W = 1920, VH = 1080;
@@ -92,6 +94,7 @@ function clampCam(s, cx, cy, w = 0, h = 0) {
 }
 async function camTo(t, ms = 1050) {
   stopDrift();
+  clearSpot();
   const from = readCam();
   if (Math.abs(from.s - t.s) + Math.abs(from.tx - t.tx) + Math.abs(from.ty - t.ty) < 1) return;
   const opts = { duration: ms, easing: EASE, fill: 'forwards' };
@@ -158,11 +161,50 @@ function worldBox(name, els) {
 }
 const toCanvas = (p) => ({ x: cam.tx + cam.s * p.x, y: cam.ty + cam.s * p.y });
 
+// While the camera rests on one element, the rest of that frame is blurred and dimmed and the element gets
+// a lifted edge. Drawn inside the frame's own page as four veils around the element, so it needs nothing
+// from the page's own stacking order.
+let spotOff = null;
+function clearSpot() { spotOff?.(); spotOff = null; }
+function spot(el) {
+  const doc = el.ownerDocument, view = doc.defaultView, r0 = el.getBoundingClientRect();
+  if (!view || r0.width * r0.height > 0.6 * view.innerWidth * view.innerHeight) return;
+  const fade = 'pointer-events:none;opacity:0;transition:opacity .45s ease;position:fixed;';
+  const veils = [0, 1, 2, 3].map(() => {
+    const v = doc.createElement('div');
+    v.style.cssText = fade + 'z-index:2147483000;background:rgb(4 7 18 / .34);backdrop-filter:blur(5px);-webkit-backdrop-filter:blur(5px)';
+    return v;
+  });
+  const rim = doc.createElement('div');
+  rim.style.cssText = fade + 'z-index:2147483001;box-shadow:0 0 0 1px rgb(255 255 255 / .3),0 30px 70px -10px rgb(0 0 0 / .8),0 0 90px rgb(120 150 255 / .24)';
+  const all = [...veils, rim];
+  doc.body.append(...all);
+  let live = true;
+  const box4 = (v, l, t, w, h) => Object.assign(v.style, { left: `${l}px`, top: `${t}px`, width: `${Math.max(0, w)}px`, height: `${Math.max(0, h)}px` });
+  const place = () => {
+    if (!live || !el.isConnected) return;
+    const r = el.getBoundingClientRect(), W = view.innerWidth, H = view.innerHeight;
+    const x = r.left - 8, y = r.top - 8, w = r.width + 16, h = r.height + 16;
+    box4(veils[0], 0, 0, W, y);
+    box4(veils[1], 0, y + h, W, H - y - h);
+    box4(veils[2], 0, y, x, h);
+    box4(veils[3], x + w, y, W - x - w, h);
+    box4(rim, x, y, w, h);
+    rim.style.borderRadius = '10px';
+    view.requestAnimationFrame(place);
+  };
+  place();
+  view.requestAnimationFrame(() => { for (const v of all) v.style.opacity = 1; });
+  spotOff = () => { live = false; for (const v of all) v.style.opacity = 0; setTimeout(() => { for (const v of all) v.remove(); }, 500); };
+}
+
 async function focus(name, dirSpec, scale = 1.5, hold = 1000, timeout) {
   const dir = resolveDir(dirSpec), el = await findEl(name, dir, timeout);
   log('focus', name, dir);
   const p = worldPoint(name, el);
-  await camTo(clampCam(scale, p.x, p.y, p.w, p.h));
+  const move = camTo(clampCam(scale, p.x, p.y, p.w, p.h));
+  spot(el);
+  await move;
   await pause(Math.max(hold, 1000));
   return el;
 }
@@ -279,6 +321,7 @@ const fill = (t) => {
     .replace('{seeded}', s.graph?.nodes?.filter((n) => n.seeded).length ?? 0);
 };
 async function end(cards) {
+  clearSpot();
   cursor.style.opacity = 0;
   await rig.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 500, easing: 'ease-in' }).finished;
   rig.style.opacity = 0;
@@ -325,6 +368,7 @@ async function view(name, which, ms = 900) {
 }
 // Swaps the page inside a frame behind a short fade: the team panel and back to the board.
 async function goto(name, page, then) {
+  clearSpot();
   const b = box(name), f = iframe(name);
   b.classList.add('hidden');
   await pause(350);
@@ -355,8 +399,30 @@ async function replay(name, ms, scale, part) {
   log('replay done', part || 'all');
 }
 
+// The short cut answers the scripted run's prompts itself (accept, take, answer, quarantine, merge), so the run
+// moves on while the camera is elsewhere. Connecting an agent is left to the join page on screen.
+function autopilot() {
+  const my = token, sent = new Set();
+  const once = (key, path, body) => {
+    if (sent.has(key)) return;
+    sent.add(key); log('auto', path);
+    fetch(`${path}?room=${room}`, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(body) }).catch(() => {});
+  };
+  const t = setInterval(() => {
+    if (my !== token) return clearInterval(t);
+    const s = stateOf(), a = s?.attention;
+    if (!a) return;
+    if (a.kind === 'accept') once('accept:' + a.jobId, '/accept', { jobId: a.jobId });
+    else if (a.kind === 'take') once('take:' + a.personId, '/take', { personId: a.personId, taskId: a.taskIds[0] });
+    else if (a.kind === 'question' && s.question) once('question:' + s.question.id, '/answer', { questionId: s.question.id, answer: s.question.options[0] });
+    else if (a.kind === 'hold' && s.hold) once('hold:' + s.hold.id, '/decide', { holdId: s.hold.id, decision: 'quarantine' });
+    else if (a.kind === 'merge') once('merge', '/merge', {});
+  }, 200);
+}
+
 async function runStep(st) {
   switch (st.do) {
+    case 'auto': autopilot(); break;
     case 'title': { const t = $('title'); t.innerHTML = '<div class="big"></div>'; t.firstChild.textContent = st.text; t.classList.add('on'); await pause(st.ms); break; }
     case 'boot': await boot(); break;
     case 'reveal': {
@@ -404,7 +470,7 @@ async function run() {
   $('caption').textContent = ''; $('note').style.opacity = 0; capReadyAt = 0;
   const counter = Number(localStorage.getItem('filmCounter') || 0) + 1;
   localStorage.setItem('filmCounter', counter);
-  room = `film-${counter}`;
+  room = `${SHORT ? 'short' : 'film'}-${counter}`;
   try {
     for (const beat of beats) {
       await voice.wait();

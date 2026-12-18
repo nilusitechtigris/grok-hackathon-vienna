@@ -128,7 +128,8 @@ export function createHost({ speed = 1 } = {}) {
       idle.scenario.stop();
       rooms.delete(idle.id);
     }
-    const room = new Room(id, speed);
+    // The short cut (/stage.html?cut=short) names its rooms short-N: their run plays 20 times faster, as SPEED=20 does on the server.
+    const room = new Room(id, id.startsWith('short-') ? 20 : speed);
     rooms.set(id, room);
     return room;
   };
