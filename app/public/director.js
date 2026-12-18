@@ -311,10 +311,14 @@ async function boot() {
   await waitFor('first state', (s) => !!s.room, 20000);
 }
 
+// The frame comes forward only once its page has loaded: an empty frame paints white for a moment.
 async function open(name) {
-  iframe(name).src = urls[name]();
+  const f = iframe(name);
+  const loaded = new Promise((r) => f.addEventListener('load', r, { once: true }));
+  f.src = urls[name]();
+  await Promise.race([loaded, sleep(4000)]);
   show(name);
-  await pause(1200);
+  await pause(1000);
 }
 
 const fill = (t) => {
