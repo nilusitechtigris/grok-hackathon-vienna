@@ -1,0 +1,13 @@
+{
+  "from": {
+    "name": "Renate Gruber",
+    "email": "r.gruber@gruber-hausverwaltung.example"
+  },
+  "to": "team@once.example",
+  "subject": "Tenant emails: can you help us sort them?",
+  "body": "Hello,\n\nOur shared mailbox is drowning in tenant emails. Can your team sort them and draft replies? I attached a sample of 50 real emails so you can see what we get: repairs, rent questions, moving in and out, lost keys, noise.\n\nWe would like each email sorted by topic, and a first reply drafted for us to check.\n\nThank you,\nRenate Gruber\nHausverwaltung Gruber, Vienna",
+  "attachments": [
+    "tenant-sample.zip"
+  ],
+  "received_at": "2026-12-18T13:58:00+01:00"
+}

@@ -1,0 +1,62 @@
+[
+  {
+    "id": "kb-01",
+    "title": "Utility costs: due date",
+    "answer_de": "Die Nachzahlung aus der Betriebskostenabrechnung ist innerhalb von 14 Tagen nach Erhalt der Abrechnung fällig. Die Zahlungsdaten stehen im Begleitschreiben. Bei Fragen zu einzelnen Positionen können Sie die Belege bei uns einsehen."
+  },
+  {
+    "id": "kb-02",
+    "title": "Utility costs: inspecting receipts",
+    "answer_de": "Die Belege zur Betriebskostenabrechnung können Sie nach Terminvereinbarung in unserem Büro einsehen. Bitte nennen Sie uns Ihre Adresse und die Position, die Sie prüfen möchten."
+  },
+  {
+    "id": "kb-03",
+    "title": "How to report a repair",
+    "answer_de": "Bitte melden Sie Schäden schriftlich per E-Mail an uns, mit Adresse, Stockwerk, einer kurzen Beschreibung und wenn möglich einem Foto. Wir geben die Meldung an den passenden Fachbetrieb weiter und melden uns mit einem Termin."
+  },
+  {
+    "id": "kb-04",
+    "title": "Emergency repair (water, no heat)",
+    "answer_de": "Bei einem akuten Wasserschaden oder Heizungsausfall rufen Sie bitte zusätzlich den Hausbetreuer an. Drehen Sie wenn möglich das Wasser ab. Wir veranlassen die Reparatur so rasch wie möglich."
+  },
+  {
+    "id": "kb-05",
+    "title": "Deposit return",
+    "answer_de": "Die Kaution wird nach der Wohnungsübergabe und der Endabrechnung zurücküberwiesen, in der Regel innerhalb von acht Wochen. Voraussetzung ist, dass keine offenen Forderungen oder Schäden bestehen."
+  },
+  {
+    "id": "kb-06",
+    "title": "Handover appointment",
+    "answer_de": "Den Übergabetermin vereinbaren wir mit Ihnen schriftlich. Bitte nennen Sie uns zwei bis drei Terminvorschläge. Bei der Übergabe werden Zählerstände und Schlüssel dokumentiert."
+  },
+  {
+    "id": "kb-07",
+    "title": "Caretaker contact hours",
+    "answer_de": "Der Hausbetreuer ist Montag bis Freitag von 8:00 bis 10:00 Uhr telefonisch erreichbar. Außerhalb dieser Zeiten hinterlassen Sie bitte eine Nachricht oder schreiben uns eine E-Mail."
+  },
+  {
+    "id": "kb-08",
+    "title": "Key replacement",
+    "answer_de": "Einen Ersatzschlüssel oder ein neues Schloss veranlassen wir auf Ihre Anfrage. Die Kosten betragen [fee]. Bitte nennen Sie uns die Adresse und welcher Schlüssel fehlt."
+  },
+  {
+    "id": "kb-09",
+    "title": "Noise and house rules",
+    "answer_de": "Die Ruhezeiten laut Hausordnung sind täglich von 22:00 bis 6:00 Uhr sowie an Sonn- und Feiertagen. Wir bitten die betroffenen Parteien schriftlich um Rücksicht. Notieren Sie bitte Datum und Uhrzeit der Störung."
+  },
+  {
+    "id": "kb-10",
+    "title": "Mould and damp",
+    "answer_de": "Bitte lüften Sie mehrmals täglich kurz und stellen Sie Möbel nicht direkt an Außenwände. Schicken Sie uns Fotos des Schadens. Wir lassen die Ursache von einem Fachbetrieb prüfen."
+  },
+  {
+    "id": "kb-11",
+    "title": "Rent adjustment",
+    "answer_de": "Mietanpassungen teilen wir schriftlich mit. Die neue Vorschreibung enthält den geänderten Betrag und das Datum, ab dem er gilt. Bei Unklarheiten schicken wir Ihnen gern eine Aufstellung."
+  },
+  {
+    "id": "kb-12",
+    "title": "Notice and replacement tenant",
+    "answer_de": "Eine Kündigung muss schriftlich erfolgen. Nennen Sie uns bitte das gewünschte Auszugsdatum. Wenn Sie einen Nachmieter vorschlagen, prüfen wir die Unterlagen und melden uns."
+  }
+]

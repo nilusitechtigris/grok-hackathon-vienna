@@ -1,0 +1,206 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Once v2 · UI draft canvas</title>
+<link rel="icon" href="/once-mark.svg">
+<style>
+  :root { --canvas: #1b1c1f; --chrome: #2a2b2f; --line: #3a3b40; --ink: #e8e9ec; --ink-2: #a3a6ad; --sel: #0d99ff; --scale: 1; }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; height: 100%; overflow: hidden; background: var(--canvas); color: var(--ink); font: 13px/1.4 -apple-system, BlinkMacSystemFont, system-ui, sans-serif; }
+  button { font: inherit; color: inherit; cursor: pointer; }
+  :focus-visible { outline: 2px solid var(--sel); outline-offset: 2px; }
+  .bar { position: fixed; inset: 0 0 auto 0; height: 48px; display: flex; align-items: center; gap: 12px; padding: 0 12px; background: var(--chrome); border-bottom: 1px solid var(--line); z-index: 3; }
+  .bar img { width: 20px; height: 20px; filter: invert(1); }
+  .file { font-weight: 600; }
+  .muted { color: var(--ink-2); }
+  .spacer { flex: 1; }
+  .seg { display: inline-flex; gap: 2px; background: #1f2023; border: 1px solid var(--line); border-radius: 10px; padding: 4px; }
+  .seg button, .tool { height: 28px; padding: 0 12px; border: 0; border-radius: 6px; background: transparent; color: var(--ink-2); }
+  .seg button[aria-pressed="true"], .tool[aria-pressed="true"] { background: #3e3f45; color: var(--ink); }
+  .zoom { min-width: 52px; text-align: center; font-family: ui-monospace, 'SF Mono', Menlo, monospace; color: var(--ink-2); }
+  .layers { position: fixed; top: 48px; bottom: 0; left: 0; width: 248px; background: var(--chrome); border-right: 1px solid var(--line); padding: 12px 8px; z-index: 2; display: flex; flex-direction: column; gap: 4px; }
+  .layers h2 { font-size: 12px; font-weight: 600; color: var(--ink-2); margin: 4px 8px 6px; }
+  .layer { display: block; width: 100%; padding: 8px 10px; border: 0; border-radius: 6px; background: transparent; text-align: left; }
+  .layer:hover, .layer[aria-current="true"] { background: #3a3b40; }
+  .layer small { display: block; color: var(--ink-2); font-size: 12px; }
+  .help { margin-top: auto; padding: 10px; border-top: 1px solid var(--line); color: var(--ink-2); font-size: 12px; line-height: 1.5; }
+  .help kbd { font-family: ui-monospace, 'SF Mono', Menlo, monospace; background: #1f2023; border: 1px solid var(--line); border-radius: 4px; padding: 0 4px; color: var(--ink); }
+  #viewport { position: fixed; top: 48px; left: 248px; right: 0; bottom: 0; overflow: hidden; cursor: grab; background-image: radial-gradient(circle, #2d2e33 1px, transparent 1px); background-size: 24px 24px; }
+  #viewport.panning { cursor: grabbing; }
+  #world { position: absolute; left: 0; top: 0; transform-origin: 0 0; }
+  .frame { position: absolute; }
+  .frame .label { position: absolute; left: 0; bottom: 100%; max-width: 100%; overflow: hidden; text-overflow: ellipsis; padding-bottom: calc(8px / var(--scale)); font-size: calc(13px / var(--scale)); color: var(--ink-2); white-space: nowrap; }
+  .frame.sel .label { color: var(--sel); }
+  .frame iframe, .frame .pending { display: block; border: 0; background: #060914; box-shadow: 0 0 0 calc(1px / var(--scale)) var(--line); pointer-events: none; }
+  .frame.sel iframe, .frame.sel .pending { box-shadow: 0 0 0 calc(2px / var(--scale)) var(--sel); }
+  body.interact .frame iframe { pointer-events: auto; }
+  .pending { width: 1440px; height: 900px; display: grid; place-items: center; color: var(--ink-2); font-size: 28px; }
+</style>
+</head>
+<body>
+<header class="bar">
+  <img src="/once-mark.svg" alt="">
+  <span class="file">Once v2</span><span class="muted">UI draft · three directions</span>
+  <span class="spacer"></span>
+  <div class="seg" role="group" aria-label="Theme for every frame">
+    <button data-theme="ocean" aria-pressed="true">Ocean</button>
+    <button data-theme="aurora" aria-pressed="false">Aurora</button>
+    <button data-theme="graphite" aria-pressed="false">Graphite</button>
+  </div>
+  <button class="tool" id="interact" aria-pressed="false" title="Click inside the frames (I)">Interact</button>
+  <button class="tool" id="out" aria-label="Zoom out">−</button>
+  <span class="zoom" id="zoom">100%</span>
+  <button class="tool" id="in" aria-label="Zoom in">+</button>
+  <button class="tool" id="fit" title="Fit all (Shift+1)">Fit</button>
+</header>
+<nav class="layers" aria-label="Frames">
+  <h2>Frames</h2>
+  <div id="list"></div>
+  <p class="help">Pinch or <kbd>⌘</kbd>+scroll to zoom, scroll or drag to pan. Double-click a frame to zoom in. <kbd>Shift</kbd>+<kbd>1</kbd> fits all, <kbd>I</kbd> lets you click inside. Figma's MCP limit is used up on the Starter plan, so this canvas runs locally.</p>
+</nav>
+<main id="viewport"><div id="world"></div></main>
+<script type="module">
+const FRAMES = [
+  { file: 'd1-board.html', name: 'A · Command board', note: 'Rail, task list, timeline: calm and dense' },
+  { file: 'd2-canvas.html', name: 'B · Canvas', note: 'The knowledge graph is the workspace' },
+  { file: 'd3-bento.html', name: 'C · Mission control bento', note: 'Tiles sized by importance' },
+];
+const GAP = 240;
+const vp = document.getElementById('viewport');
+const world = document.getElementById('world');
+const list = document.getElementById('list');
+const view = { x: 80, y: 80, s: 0.3 };
+let theme = 'ocean';
+
+const apply = () => {
+  world.style.transform = `translate(${view.x}px, ${view.y}px) scale(${view.s})`;
+  document.documentElement.style.setProperty('--scale', view.s);
+  document.getElementById('zoom').textContent = Math.round(view.s * 100) + '%';
+};
+const clamp = (s) => Math.min(4, Math.max(0.05, s));
+const zoomAt = (px, py, s) => {
+  const n = clamp(s);
+  view.x = px - ((px - view.x) * n) / view.s;
+  view.y = py - ((py - view.y) * n) / view.s;
+  view.s = n;
+  apply();
+};
+const size = (f) => ({ w: f.el.offsetWidth, h: f.el.offsetHeight });
+const layout = () => {
+  let x = 0;
+  for (const f of FRAMES) { f.el.style.left = x + 'px'; f.el.style.top = '0px'; f.x = x; x += size(f).w + GAP; }
+};
+const fitBox = (x, y, w, h) => {
+  const r = vp.getBoundingClientRect();
+  const s = clamp(Math.min((r.width - 120) / w, (r.height - 120) / h));
+  view.s = s;
+  view.x = (r.width - w * s) / 2 - x * s;
+  view.y = Math.max(60, (r.height - h * s) / 2) - y * s;
+  apply();
+};
+const fitAll = () => {
+  const last = FRAMES.at(-1);
+  const w = last.x + size(last).w;
+  const h = Math.max(...FRAMES.map((f) => size(f).h));
+  fitBox(0, 0, w, h);
+};
+const select = (f) => {
+  for (const g of FRAMES) { g.el.classList.toggle('sel', g === f); g.btn.setAttribute('aria-current', String(g === f)); }
+};
+const zoomTo = (f) => { select(f); const { w, h } = size(f); fitBox(f.x, 0, w, Math.min(h, 1100)); };
+
+const setTheme = (t) => {
+  theme = t;
+  for (const b of document.querySelectorAll('[data-theme]')) b.setAttribute('aria-pressed', String(b.dataset.theme === t));
+  for (const f of FRAMES) { try { f.frame?.contentDocument && (f.frame.contentDocument.documentElement.dataset.theme = t); } catch {} }
+};
+
+function mount(f) {
+  f.el = document.createElement('section');
+  f.el.className = 'frame';
+  f.el.innerHTML = `<div class="label"></div><div class="pending">Drafting ${f.name}…</div>`;
+  f.el.querySelector('.label').textContent = f.name;
+  world.append(f.el);
+  f.btn = document.createElement('button');
+  f.btn.className = 'layer';
+  f.btn.innerHTML = '<span></span><small></small>';
+  f.btn.querySelector('span').textContent = f.name;
+  f.btn.querySelector('small').textContent = f.note;
+  f.btn.addEventListener('click', () => zoomTo(f));
+  list.append(f.btn);
+  load(f);
+}
+
+async function load(f) {
+  const ok = await fetch('/draft/' + f.file, { cache: 'no-store' }).then((r) => r.ok, () => false);
+  if (!ok) { setTimeout(() => load(f), 4000); return; }
+  const frame = document.createElement('iframe');
+  frame.title = f.name;
+  frame.src = '/draft/' + f.file + '?t=' + Date.now();
+  frame.style.width = '1440px';
+  frame.style.height = '900px';
+  frame.addEventListener('load', () => {
+    const d = frame.contentDocument;
+    d.documentElement.dataset.theme = theme;
+    const measure = () => {
+      frame.style.width = Math.max(1440, d.documentElement.scrollWidth) + 'px';
+      frame.style.height = Math.max(900, d.documentElement.scrollHeight) + 'px';
+      layout();
+    };
+    measure();
+    setTimeout(measure, 800);
+  });
+  f.el.querySelector('.pending').replaceWith(frame);
+  f.frame = frame;
+  layout();
+}
+
+FRAMES.forEach(mount);
+layout();
+apply();
+setTimeout(fitAll, 300);
+
+vp.addEventListener('wheel', (e) => {
+  e.preventDefault();
+  const r = vp.getBoundingClientRect();
+  if (e.ctrlKey || e.metaKey) zoomAt(e.clientX - r.left, e.clientY - r.top, view.s * Math.exp(-e.deltaY * 0.01));
+  else { view.x -= e.deltaX; view.y -= e.deltaY; apply(); }
+}, { passive: false });
+
+let drag = null;
+vp.addEventListener('pointerdown', (e) => { if (e.target.closest('iframe')) return; drag = { x: e.clientX, y: e.clientY, vx: view.x, vy: view.y, moved: false }; vp.setPointerCapture(e.pointerId); });
+vp.addEventListener('pointermove', (e) => {
+  if (!drag) return;
+  const dx = e.clientX - drag.x, dy = e.clientY - drag.y;
+  if (Math.abs(dx) + Math.abs(dy) > 3) { drag.moved = true; vp.classList.add('panning'); }
+  view.x = drag.vx + dx; view.y = drag.vy + dy; apply();
+});
+const hit = (e) => {
+  const r = vp.getBoundingClientRect();
+  const wx = (e.clientX - r.left - view.x) / view.s, wy = (e.clientY - r.top - view.y) / view.s;
+  return FRAMES.find((f) => f.el && wx >= f.x && wx <= f.x + size(f).w && wy >= 0 && wy <= size(f).h);
+};
+vp.addEventListener('pointerup', (e) => { if (drag && !drag.moved) select(hit(e)); drag = null; vp.classList.remove('panning'); });
+vp.addEventListener('dblclick', (e) => { const f = hit(e); if (f) zoomTo(f); });
+
+const center = (k) => { const r = vp.getBoundingClientRect(); zoomAt(r.width / 2, r.height / 2, view.s * k); };
+document.getElementById('in').addEventListener('click', () => center(1.25));
+document.getElementById('out').addEventListener('click', () => center(0.8));
+document.getElementById('fit').addEventListener('click', fitAll);
+const interact = document.getElementById('interact');
+const toggleInteract = () => { const on = !document.body.classList.contains('interact'); document.body.classList.toggle('interact', on); interact.setAttribute('aria-pressed', String(on)); };
+interact.addEventListener('click', toggleInteract);
+for (const b of document.querySelectorAll('[data-theme]')) b.addEventListener('click', () => setTheme(b.dataset.theme));
+addEventListener('keydown', (e) => {
+  if (e.target.closest?.('input, textarea')) return;
+  if (e.shiftKey && e.code === 'Digit1') fitAll();
+  else if (e.key === 'i' || e.key === 'I') toggleInteract();
+  else if (e.key === '+' || e.key === '=') center(1.25);
+  else if (e.key === '-') center(0.8);
+  else if (e.key === '0') center(1 / view.s);
+});
+</script>
+</body>
+</html>

@@ -1,0 +1,50 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Once: launch film stage</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="stylesheet" href="/tokens.css">
+<link rel="stylesheet" href="/stage.css">
+</head>
+<body>
+<div id="stage">
+  <div id="sky" aria-hidden="true">
+    <div class="light"></div>
+    <canvas id="stars" width="2100" height="1200"></canvas>
+    <div class="haze"></div>
+    <div class="planet"></div>
+  </div>
+
+  <header id="top">
+    <div class="pill brand"><img src="/once-mark.svg" alt="" width="26" height="26"><span>Once</span></div>
+    <div class="tags">
+      <span class="pill clock" id="clock">--:--</span>
+      <span class="pill speed" id="speed">story clock 8×</span>
+      <span class="pill tag" id="mode">Scripted run · same event stream a real agent uses</span>
+    </div>
+  </header>
+
+  <div id="viewport">
+    <div id="rig">
+      <div id="world">
+        <div class="frame" id="box-main"><span class="label">You · Vienna</span><iframe id="f-main" title="Board"></iframe></div>
+        <div class="frame hidden" id="box-ana"><span class="label">Ana · São Paulo · second browser view, clicks driven by the film, agent scripted</span><iframe id="f-ana" title="Ana's laptop"></iframe></div>
+        <div class="frame hidden phone" id="box-wei"><span class="label">Wei · phone · simulated teammate</span><iframe id="f-wei" title="Wei's phone"></iframe></div>
+        <div class="frame hidden phone" id="box-phone"><span class="label">You · phone</span><iframe id="f-phone" title="Phone"></iframe></div>
+      </div>
+    </div>
+  </div>
+
+  <footer id="bottom"><div id="note"></div><div id="caption"></div></footer>
+
+  <div id="ripple-layer"></div>
+  <svg id="cursor" width="44" height="44" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 2l7.5 19 2.6-7.9L21 10.5z" fill="#fff" stroke="#060914" stroke-width="1.4" stroke-linejoin="round"/></svg>
+  <div id="title"></div>
+  <div id="wipe"></div>
+  <div id="end"></div>
+  <div id="start"><button id="go" type="button">Start film</button><p>Space pauses. R restarts. Press F for fullscreen.</p></div>
+</div>
+<script type="module" src="/director.js"></script>
+</body>
+</html>

@@ -14,7 +14,7 @@ Judges **score remotely**, from our **2-minute video**, the live URL, the submis
 
 ## Product
 
-Locked concept: **Antibody: never fooled twice.** Kickoff prompt for Grok Build: `docs/kickoff-prompt.md`. A client pairs their phone and hands over a job with a file. A swarm of headless Grok Build workers does it in sandboxes. A `preToolUse` hook sends every tool call to a guardian, which isolates a hijacked worker, asks the phone when unsure, and remembers attacks so the next one is blocked on its own. Solo entry. Track: Imploa "Beyond the Terminal". Details in `docs/demo-script.md`. After locking, run `/impeccable init` to write `PRODUCT.md`.
+Locked concept: **Once**, a shared workspace where a team, its client and a swarm of Grok Build agents run a client project, with **Antibody**, the agent that notes every decision, mistake and attack and guards every other agent so nothing happens twice. Master prompt: `docs/kickoff-prompt.md`. A client email starts the job, Grok Build workers do it in sandboxes, and a `preToolUse` hook sends every tool call to Antibody first. Solo entry. Track: Imploa "Beyond the Terminal". Details in `docs/demo-script.md`. After locking, run `/impeccable init` to write `PRODUCT.md`.
 
 ## Repo map
 
@@ -22,7 +22,8 @@ Locked concept: **Antibody: never fooled twice.** Kickoff prompt for Grok Build:
 |---|---|
 | `AGENTS.md` | This brief. `CLAUDE.md` imports it. |
 | `docs/demo-script.md` | **The spec**: the 2-minute video, beat by beat, and what each beat needs |
-| `docs/kickoff-prompt.md` | The first message to Grok Build at 12:00 |
+| `docs/kickoff-prompt.md` | The master prompt: the first message to Claude Code or Grok Build |
+| `docs/brand/` | Brand draft: name, lines, voice, colours, type, the mark |
 | `docs/competition-winner-framework.html` | The one-page plan: eight steps, jury scorecard, timeline |
 | `docs/team-playbook.md` | Event facts, stack reference, security rules, hour-by-hour plan |
 | `docs/decisions.md` | One line per decision, newest first |
@@ -38,12 +39,15 @@ scripts/setup.sh                                      # once per teammate
 uv run --env-file .env.local smoke/smoke_xai.py       # is the xAI key alive?
 npx impeccable@4.13.16 detect docs/                   # design-slop scan
 gitleaks git -v .                                     # secret scan, before any push
+scripts/presubmit.sh                                  # before submitting: secrets, tests, and proof the product was built after 12:00 (writes docs/PROVENANCE.md)
 scripts/sandbox.sh <name> grok                        # agent in a Docker sandbox; work returns as branch sandbox/<name>
+node app/server.ts                                    # Once on http://127.0.0.1:4317 (board at /, phone at /phone); SPEED=20 for a fast run
+node --test --test-concurrency=1 "app/test/*.test.ts" "antibody/test/*.test.ts"   # all tests; serial, because several files start servers
 ```
 
 **Full autonomy only in a sandbox.** Approve-everything modes (`grok --always-approve`, `/swarm` with many workers) run inside `scripts/sandbox.sh`, never on a laptop directly. The sandbox clones your last commit, mounts the repo read-only, and passes in only `XAI_API_KEY`, `GROK_MODEL` and `ANTHROPIC_API_KEY`. Review the returned branch like any pull request. pstack's `/swarm` still gives each worker its own git worktree inside the sandbox, so workers don't collide.
 
-Add the app's start, test and deploy commands here the moment they exist. An agent should never have to guess how to run the project.
+The app needs no install: Node 26 runs the TypeScript directly, with zero npm dependencies. Add deploy commands here when they exist.
 
 ## Hard rules
 

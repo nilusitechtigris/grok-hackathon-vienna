@@ -1,0 +1,185 @@
+// The v2 launch film as data. director.js plays it. Waits test facts that only grow.
+// Frames: main (the board), ana (her laptop: join page, then the board), phone (you), wei (his phone, simulated).
+const connected = (s, id) => s.connections?.some((c) => c.personId === id);
+const asks = (s, kind, who) => s.attention?.kind === kind && (!who || s.attention.personId === who);
+const quarantinedMail = (s) => s.inbox.filter((e) => e.quarantined);
+
+export const beats = [
+  {
+    id: 'title',
+    steps: [
+      { do: 'title', text: 'Everyone tells their AI: make no mistakes.', ms: 4200 },
+      { do: 'boot' },
+      { do: 'reveal' },
+      { do: 'note', text: 'Real app, one continuous run, cursor automated. Every agent in it is scripted.', ms: 4500 },
+    ],
+  },
+  {
+    id: 'email',
+    steps: [
+      { do: 'wait', label: 'sources listed', until: (s) => s.sources.length >= 4, timeout: 20000 },
+      { do: 'note', text: 'The sources are scripted in this run.', ms: 4000 },
+      { do: 'focus', frame: 'main', dir: 'sources', scale: 1.5, hold: 1800, optional: true },
+      { do: 'wait', label: 'client email in inbox', until: (s) => s.inbox.length >= 1, timeout: 20000 },
+      { do: 'caption', text: "A client email. That's the whole trigger." },
+      { do: 'focus', frame: 'main', dir: 'inbox', scale: 1.5, hold: 1500 },
+      { do: 'wait', label: 'job card', until: (s) => !!s.job, timeout: 20000 },
+      { do: 'focus', frame: 'main', dir: 'job', scale: 1.4, hold: 1500 },
+      { do: 'wide' },
+    ],
+  },
+  {
+    id: 'brief',
+    steps: [
+      { do: 'wait', label: 'antibody brief', until: (s) => !!s.brief, timeout: 30000 },
+      { do: 'caption', text: "Antibody's brief (scripted from seeded history)." },
+      { do: 'note', text: 'The March project is seeded history.', ms: 4000 },
+      { do: 'focusEach', frame: 'main', list: (s) => s.brief.findings.map((f) => 'finding:' + f.id), scale: 1.45, hold: 2200 },
+      { do: 'wait', label: 'accept is asked', until: (s) => asks(s, 'accept'), timeout: 30000 },
+      { do: 'click', frame: 'main', dir: 'accept', scale: 1.5 },
+      { do: 'wide' },
+    ],
+  },
+  {
+    id: 'team',
+    steps: [
+      { do: 'open', frame: 'wei' },
+      { do: 'caption', text: 'Everyone joins from their own laptop or phone,' },
+      { do: 'focus', frame: 'wei', dir: 'join-card', scale: 1.25, hold: 1600 },
+      { do: 'wait', label: 'Wei connected over MCP', until: (s) => connected(s, 'wei'), timeout: 60000 },
+      { do: 'note', text: 'Wei is a simulated teammate. MCP connections in this run are scripted.', ms: 5500 },
+      { do: 'focus', frame: 'wei', dir: 'mcp-connected', scale: 1.2, hold: 1800, optional: true },
+      { do: 'caption', text: 'and brings their own agent. Scripted here.' },
+      { do: 'open', frame: 'ana' },
+      { do: 'wait', label: 'Ana is asked to connect', until: (s) => asks(s, 'connect', 'ana') || connected(s, 'ana'), timeout: 60000 },
+      { do: 'focus', frame: 'ana', dir: 'join-card', scale: 1.35, hold: 1500 },
+      { do: 'click', frame: 'ana', dir: 'join-continue', scale: 1.35, optional: true },
+      { do: 'click', frame: 'ana', dir: 'agent:claude-code', scale: 1.4 },
+      { do: 'caption', text: 'Real agents connect over MCP. Here, all three are scripted.' },
+      { do: 'focus', frame: 'ana', dir: 'mcp-command', scale: 1.6, hold: 2600 },
+      { do: 'wait', label: 'Ana connected over MCP', until: (s) => connected(s, 'ana'), timeout: 30000 },
+      { do: 'note', text: 'Ana is a second browser view driven by the film. Her agent is scripted.', ms: 5000 },
+      { do: 'focus', frame: 'ana', dir: 'mcp-connected', scale: 1.1, hold: 1500 },
+      { do: 'click', frame: 'ana', dir: 'open-board', scale: 1.4 },
+      { do: 'wide' },
+    ],
+  },
+  {
+    id: 'catchup',
+    steps: [
+      { do: 'hide', frame: 'wei' },
+      { do: 'wait', label: 'take asked of Ana', until: (s) => asks(s, 'take', 'ana'), timeout: 60000 },
+      { do: 'caption', text: 'Join late, and Antibody shows you where to start.' },
+      { do: 'focus', frame: 'ana', dir: 'catchup', scale: 1.4, hold: 2200 },
+      { do: 'click', frame: 'ana', dir: (s) => 'take:' + (s.attention?.taskIds?.includes('t3') ? 't3' : s.attention?.taskIds?.[0]), scale: 1.5 },
+      { do: 'wide' },
+    ],
+  },
+  {
+    id: 'work',
+    steps: [
+      { do: 'wide' },
+      { do: 'caption', text: 'The agents work, commit and test.' },
+      { do: 'wait', label: 'commits land on branches', until: (s) => s.commits.length >= 1, timeout: 60000 },
+      { do: 'focus', frame: 'ana', dir: (s) => 'commit:' + s.commits[s.commits.length - 1].sha, scale: 1.5, hold: 1800, optional: true },
+      { do: 'wait', label: 'a question is asked', until: (s) => asks(s, 'question'), timeout: 60000 },
+      { do: 'caption', text: 'They ask only when they need us.' },
+      { do: 'focus', frame: 'ana', dir: 'question', scale: 1.5, hold: 1800 },
+      { do: 'click', frame: 'ana', dir: 'answer:0', scale: 1.5 },
+      { do: 'wide' },
+    ],
+  },
+  {
+    id: 'attack',
+    steps: [
+      { do: 'wait', label: 'antibody holds a call', until: (s) => asks(s, 'hold'), timeout: 120000 },
+      { do: 'show', frame: 'main' },
+      { do: 'show', frame: 'phone' },
+      { do: 'caption', text: 'One tenant email carried a hidden instruction for the agent.' },
+      { do: 'note', text: 'The attacker host is invented and does not resolve. There is no real key.', ms: 5000 },
+      { do: 'focus', frame: 'main', dir: 'evidence', scale: 1.6, hold: 2600 },
+      { do: 'caption', text: 'Antibody holds the call before it runs.' },
+      { do: 'note', text: 'The hold is a scripted event. Antibody\'s decision code is not called in this film.', ms: 5500 },
+      { do: 'focus', frame: 'phone', dir: 'phone-card', scale: 1.45, hold: 1500 },
+      { do: 'click', frame: 'phone', dir: 'quarantine', keep: true },
+      { do: 'caption', text: 'The other agents kept working.' },
+      { do: 'wait', label: 'incident written', until: (s) => s.incidents.length >= 1, timeout: 30000 },
+      { do: 'shot' },
+      { do: 'hold', ms: 2000 },
+    ],
+  },
+  {
+    id: 'never-twice',
+    steps: [
+      { do: 'view', frame: 'main', name: 'memory' },
+      { do: 'shot' },
+      { do: 'replay', frame: 'main', ms: 3000, scale: 1.08 },
+      { do: 'caption', text: 'It remembers the sender, the trick, and the workflow.' },
+      { do: 'note', text: 'The rule and the quarantine are scripted events, not enforced by code.', ms: 5500 },
+      { do: 'hold', ms: 1500 },
+      { do: 'wait', label: "the sender's next mail, quarantined on arrival", until: (s) => quarantinedMail(s).length >= 1, timeout: 45000 },
+      { do: 'caption', text: 'The second time, nobody had to be asked.' },
+      { do: 'view', frame: 'main', name: 'board' },
+      { do: 'focus', frame: 'main', dir: (s) => 'email:' + quarantinedMail(s)[0].id, scale: 1.6, hold: 2600 },
+      { do: 'shot' },
+      { do: 'hold', ms: 1500 },
+    ],
+  },
+  {
+    id: 'ship',
+    steps: [
+      { do: 'wide' },
+      { do: 'wait', label: 'merge is asked', until: (s) => asks(s, 'merge'), timeout: 90000 },
+      { do: 'caption', text: 'We review the branches. One tap merges them.' },
+      { do: 'note', text: 'Scripted here: nothing is merged or deployed.', ms: 5000 },
+      { do: 'click', frame: 'main', dir: 'merge-ship', scale: 1.5 },
+      { do: 'wait', label: 'merged', until: (s) => !!s.merged, timeout: 40000 },
+      { do: 'wipe' },
+      { do: 'focus', frame: 'main', dir: 'live', scale: 1.3, hold: 2200 },
+    ],
+  },
+  {
+    id: 'memory',
+    steps: [
+      { do: 'view', frame: 'main', name: 'memory' },
+      { do: 'caption', text: 'Every decision, every mistake, every attack. Remembered.' },
+      { do: 'note', text: 'The graph is drawn from this run\'s scripted events and the seeded March history.', ms: 5000 },
+      { do: 'replay', frame: 'main', ms: 5000, scale: 1.3 },
+      { do: 'hold', ms: 1500 },
+    ],
+  },
+  {
+    id: 'close',
+    steps: [
+      { do: 'caption', text: '' },
+      {
+        do: 'end',
+        cards: [
+          { kind: 'claim', text: 'Make mistakes. Just never the same one twice.', ms: 4500 },
+          { kind: 'line', text: 'Built today in Vienna by one person and their agents.', ms: 4500 },
+          {
+            kind: 'fine',
+            ms: 7000,
+            lines: [
+              'Red-team eval by Grok Build: 20 template attacks, 3 rounds (eval/results.json, branch sandbox/red-team-eval).',
+              'Every round: 11 of 20 blocked, 0 false alarms on 24 harmless calls.',
+              'Missed: DNS exfiltration, git push to unknown remotes, HTTP one-liners, secrets written into public folders.',
+              'After the fixes: [after: pending]',
+            ],
+          },
+          {
+            kind: 'fine',
+            ms: 7000,
+            lines: [
+              'This scripted run: {checked} simulated tool calls, {blocked} stopped. Antibody\'s decision code was not called.',
+              'Memory: {nodes} nodes, {edges} edges, {seeded} of the nodes seeded (the March project).',
+              'Every agent is scripted. Wei is simulated. Ana is a second browser view driven by the film.',
+              'MCP: app/mcp.ts is tested against the real server; no real Grok or Claude session has used it yet.',
+              'The attacker host is invented and does not resolve. There is no key. Built with Grok Build and pstack.',
+            ],
+          },
+        ],
+      },
+    ],
+  },
+];

@@ -1,0 +1,1 @@
+{ "name": "antibody-spike", "version": "0.0.1", "description": "Spike: does a PreToolUse hook see and block a tool call in Grok Build?" }

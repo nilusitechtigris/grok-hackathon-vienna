@@ -1,0 +1,26 @@
+{
+  "detector": {
+    "ignoreRules": [],
+    "ignoreFiles": [],
+    "ignoreValues": [
+      {
+        "rule": "radial-spotlight-glow",
+        "value": "*",
+        "files": [
+          "app/public/draft/d1-board.html"
+        ],
+        "createdAt": "2026-12-18T13:45:25.513Z",
+        "reason": "Throwaway v2 draft A, not chosen and never shipped"
+      },
+      {
+        "rule": "nested-cards",
+        "value": "*",
+        "files": [
+          "app/public/draft/d1-board.html"
+        ],
+        "createdAt": "2026-12-18T13:45:25.529Z",
+        "reason": "Throwaway v2 draft A, not chosen and never shipped"
+      }
+    ]
+  }
+}

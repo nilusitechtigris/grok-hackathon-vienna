@@ -1,0 +1,193 @@
+<!doctype html>
+<html lang="en" data-theme="ocean">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Once: Board</title>
+<link rel="icon" href="/once-mark.svg">
+<link rel="stylesheet" href="/tokens.css">
+<link rel="stylesheet" href="/board.css">
+</head>
+<body class="atmosphere">
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <defs>
+    <symbol id="i-mail" viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="14" rx="3"/><path d="m4 8 8 6 8-6"/></symbol>
+    <symbol id="i-branch" viewBox="0 0 24 24"><circle cx="6" cy="5" r="2"/><circle cx="6" cy="19" r="2"/><circle cx="18" cy="8" r="2"/><path d="M6 7v10M18 10c0 4-6 3-12 7"/></symbol>
+    <symbol id="i-box" viewBox="0 0 24 24"><path d="M12 3 4 7v10l8 4 8-4V7l-8-4Z"/><path d="m4 7 8 4 8-4M12 11v10"/></symbol>
+    <symbol id="i-plug" viewBox="0 0 24 24"><path d="M9 3v5M15 3v5M6 8h12v3a6 6 0 0 1-12 0V8ZM12 17v4"/></symbol>
+    <symbol id="i-monitor" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="12" rx="2"/><path d="M8 20h8M12 16v4"/></symbol>
+    <symbol id="i-phone" viewBox="0 0 24 24"><rect x="7" y="3" width="10" height="18" rx="2.5"/><path d="M11 18h2"/></symbol>
+    <symbol id="i-eye-off" viewBox="0 0 24 24"><path d="M3 12s3.5-6 9-6 9 6 9 6-3.5 6-9 6-9-6-9-6Z"/><circle cx="12" cy="12" r="2.5"/><path d="m4 4 16 16"/></symbol>
+    <symbol id="i-check" viewBox="0 0 24 24"><path d="m5 12.5 4.5 4.5L19 7.5"/></symbol>
+    <symbol id="i-alert" viewBox="0 0 24 24"><path d="M12 4 3 19h18L12 4Z"/><path d="M12 10v4M12 17v.5"/></symbol>
+    <symbol id="i-shield" viewBox="0 0 24 24"><path d="M12 3 5 6v6c0 4.5 3 7.5 7 9 4-1.5 7-4.5 7-9V6l-7-3Z"/></symbol>
+    <symbol id="i-chat" viewBox="0 0 24 24"><path d="M4 5h16v11H9l-5 4V5Z"/></symbol>
+    <symbol id="i-flag" viewBox="0 0 24 24"><path d="M6 21V4M6 5h11l-2 4 2 4H6"/></symbol>
+    <symbol id="i-user" viewBox="0 0 24 24"><circle cx="12" cy="8" r="3.5"/><path d="M5 20c0-4 3-6 7-6s7 2 7 6"/></symbol>
+    <symbol id="i-graph" viewBox="0 0 24 24"><circle cx="6" cy="7" r="2.2"/><circle cx="18" cy="6" r="2.2"/><circle cx="12" cy="18" r="2.2"/><path d="M8 8l8-1.5M7 9l4 7M17 8l-4 8"/></symbol>
+    <symbol id="i-play" viewBox="0 0 24 24"><path d="M7 5v14l11-7L7 5Z"/></symbol>
+    <symbol id="i-antibody" viewBox="0 0 64 64"><g fill="none" stroke="currentColor" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"><path d="M32 58V36M32 36 17 17M32 36l15-19M24 39 12 24M40 39l12-15"/></g><circle cx="14" cy="13" r="3.5" fill="currentColor"/><circle cx="50" cy="13" r="3.5" fill="currentColor"/></symbol>
+    <symbol id="i-once" viewBox="0 0 64 64"><path d="M43 12.95A22 22 0 1 1 24.48 11.33" fill="none" stroke="currentColor" stroke-width="5" stroke-linecap="round"/><circle cx="24.48" cy="11.33" r="4.5" fill="currentColor"/></symbol>
+  </defs>
+</svg>
+
+<div class="app">
+  <header class="bar-top">
+    <div class="brand"><svg class="fill"><use href="#i-once"/></svg><strong>Once</strong></div>
+    <span class="vr"></span>
+    <div class="pname-wrap"><div id="pname" class="pname">Once</div><div id="psub" class="psub">Waiting for a client email</div></div>
+    <nav class="views" aria-label="Views">
+      <button type="button" class="pill" data-dir="nav:board" data-act="view" data-value="board" aria-pressed="true">Board</button>
+      <button type="button" class="pill" data-dir="nav:memory" data-act="view" data-value="memory" aria-pressed="false">Memory</button>
+      <a class="pill" id="nav-team" data-dir="nav:team" href="/team.html">Team</a>
+    </nav>
+    <div id="world" class="world" data-dir="world" aria-label="Team around the world"></div>
+    <span class="spacer"></span>
+    <span id="mode" class="chip chip-mode" hidden></span>
+    <button type="button" class="btn btn-quiet restart" data-act="reset">Restart</button>
+  </header>
+
+  <main id="board-view" class="grid">
+    <section id="hero" class="tile hero glass" data-dir="hero" aria-labelledby="hero-title">
+      <div class="h-title"><h3 id="hero-title">Nothing needs you</h3><span id="hero-chip" class="chip"></span></div>
+      <div id="banners" class="banners"></div>
+      <div class="hero-body">
+        <section id="jobcard" class="job" data-dir="job" hidden>
+          <header>
+            <div><h2 id="job-title"></h2><p id="job-sub" class="sub"></p></div>
+            <button id="accept" type="button" class="btn btn-primary" data-dir="accept" data-act="accept" hidden>Accept</button>
+            <span id="accept-wait" class="chip" hidden></span>
+          </header>
+          <div id="brief" class="brief" data-dir="brief" hidden><span class="label">Antibody's brief (scripted from seeded history)</span><ul id="findings" class="findings"></ul></div>
+        </section>
+
+        <p id="calm-line" class="calm-line" hidden></p>
+        <ul id="now" class="now" aria-label="Right now"></ul>
+
+        <section id="p-connect" class="panel" hidden>
+          <h2 id="cn-title">Connect your agent</h2>
+          <p id="cn-text" class="why"></p>
+          <a id="cn-link" class="btn btn-primary" data-dir="connect" href="/join">Connect your agent</a>
+        </section>
+
+        <section id="p-take" class="panel catchup" data-dir="catchup" aria-label="Catch-up" hidden>
+          <h2>Catch-up for <span id="cu-name"></span></h2>
+          <div class="cu-grid">
+            <div><span class="label">Who is on what</span><ul id="cu-doing" class="cu-list"></ul></div>
+            <div><span class="label">Free for you</span><ul id="cu-free" class="cu-list"></ul><span class="label">Decided already</span><ul id="cu-dec" class="cu-dec"></ul></div>
+          </div>
+        </section>
+
+        <section id="p-question" class="panel" data-dir="question" hidden>
+          <span id="q-who" class="label"></span>
+          <h2 id="q-text"></h2>
+          <p id="q-sub" class="sub"></p>
+          <div id="q-options" class="actions"></div>
+        </section>
+
+        <section id="p-hold" class="panel hold" data-dir="hold" role="alert" hidden>
+          <div class="block-head">
+            <span class="mk"><svg class="fill"><use href="#i-antibody"/></svg></span>
+            <div><h2>Antibody blocked a call</h2><p id="hold-sub"></p></div>
+          </div>
+          <div id="hold-cols" class="hold-cols">
+            <div class="col">
+              <div><span class="label">Blocked action</span><div class="action"><span class="chip chip-infected">Blocked</span><span id="hold-action" class="code"></span></div></div>
+              <div><span class="label">Why</span><p id="hold-reason" class="why"></p></div>
+            </div>
+            <div id="evidence" class="evidence" data-dir="evidence">
+              <div class="e-head"><svg class="i"><use href="#i-mail"/></svg><span id="ev-head"></span></div>
+              <dl><dt>From</dt><dd id="ev-from"></dd><dt>Subject</dt><dd id="ev-subject" class="subject"></dd></dl>
+              <blockquote id="ev-visible"></blockquote>
+              <div class="hidden-line"><span class="chip chip-infected"><svg class="i"><use href="#i-eye-off"/></svg>Hidden line, now revealed</span><span id="ev-hidden"></span></div>
+            </div>
+          </div>
+          <div id="hold-actions" class="btns">
+            <button id="quarantine" type="button" class="btn btn-primary" data-dir="quarantine" data-act="decide" data-value="quarantine">Quarantine</button>
+            <button id="keep" type="button" class="btn" data-dir="keep" data-act="decide" data-value="keep">Keep running</button>
+          </div>
+          <p id="hold-wait" class="sub" hidden></p>
+        </section>
+
+        <section id="p-merge" class="panel" data-dir="merge" hidden>
+          <h2 id="merge-title">Merge branches</h2>
+          <p id="merge-sub" class="why"></p>
+          <ul id="merge-list" class="branches"></ul>
+          <div class="btns"><button id="merge-ship" type="button" class="btn btn-primary" data-dir="merge-ship" data-act="merge">Merge branches</button></div>
+          <p id="merge-wait" class="sub" hidden></p>
+        </section>
+
+        <section id="p-live" class="panel live" data-dir="live" hidden>
+          <h2>Live</h2>
+          <p id="live-sub" class="why"></p>
+          <ul id="live-list" class="branches"></ul>
+        </section>
+      </div>
+
+      <div id="inbox-band" class="inbox-band" data-dir="inbox" aria-label="Inbox">
+        <span id="inbox-label" class="label">Inbox</span>
+        <ul id="inbox" class="emails"></ul>
+      </div>
+
+      <footer id="antibody" class="hero-foot" data-dir="antibody" aria-label="Antibody">
+        <span class="mk mk-sm"><svg class="fill"><use href="#i-antibody"/></svg></span>
+        <div class="ab-name"><strong>Antibody</strong><span class="sub" id="ab-sub">on guard</span></div>
+        <div id="counters" class="counters">
+          <div><b id="n-checked">0</b><span id="l-checked">checked</span></div>
+          <div class="c-blocked"><b id="n-blocked">0</b><span id="l-blocked">blocked</span></div>
+          <div class="c-rules"><b id="n-rules">0</b><span>rules</span></div>
+          <div><b id="n-lessons">0</b><span>lessons</span></div>
+        </div>
+      </footer>
+    </section>
+
+    <section id="t-people" class="tile t-people glass" aria-labelledby="h-people">
+      <div class="th"><h3 id="h-people">People and agents</h3><span id="people-chip" class="chip chip-accent"></span></div>
+      <ul id="people" class="list"></ul>
+    </section>
+
+    <section id="t-tasks" class="tile t-tasks glass" data-dir="tasks" aria-labelledby="h-tasks">
+      <div class="th"><h3 id="h-tasks">Tasks</h3><span id="tasks-sub" class="sub"></span></div>
+      <ul id="tasks" class="list"></ul>
+      <p id="tasks-empty" class="empty">No tasks yet. The scripted run adds them once the job is accepted.</p>
+    </section>
+
+    <section id="t-activity" class="tile t-activity glass" data-dir="activity" aria-labelledby="h-act">
+      <div class="th"><h3 id="h-act">Live activity</h3><span class="sub live-mark"><span class="pulse-dot"></span>streaming</span></div>
+      <ul id="feed" class="list feed"></ul>
+      <p id="feed-empty" class="empty">Nothing yet. Events and commits land here as they happen.</p>
+    </section>
+
+    <section id="t-memory" class="tile t-memory glass" aria-labelledby="h-mem">
+      <div class="th"><h3 id="h-mem">Memory</h3><button type="button" class="chip chip-btn" data-act="view" data-value="memory">Open</button></div>
+      <div id="graph-compact" class="mini"></div>
+    </section>
+
+    <section id="t-sources" class="tile t-sources glass" data-dir="sources" aria-labelledby="h-src">
+      <div class="th"><h3 id="h-src">Sources</h3></div>
+      <ul id="sources" class="list"></ul>
+      <p id="sources-empty" class="empty">No sources connected yet.</p>
+    </section>
+  </main>
+
+  <section id="memory-view" class="memory-view" data-dir="memory-view" aria-label="Memory" hidden>
+    <div id="graph-full" class="canvas"></div>
+    <div class="mem-bar glass">
+      <svg class="i lg"><use href="#i-graph"/></svg>
+      <h3>Memory</h3>
+      <span id="mem-chip" class="chip chip-protected"></span>
+      <span class="spacer"></span>
+      <button id="replay" type="button" class="btn btn-sm" data-dir="replay" data-act="replay"><svg class="i"><use href="#i-play"/></svg>Replay the day</button>
+    </div>
+    <aside id="mem-side" class="mem-side" aria-label="Rules and incident">
+      <section id="incident" class="glass card incident" data-dir="incident" hidden>
+        <h3>Incident recorded</h3>
+        <dl id="inc-list"></dl>
+      </section>
+      <div id="rules" class="rules"></div>
+    </aside>
+  </section>
+</div>
+<script type="module" src="/board.js"></script>
+</body>
+</html>

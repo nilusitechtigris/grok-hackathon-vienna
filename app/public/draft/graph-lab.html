@@ -1,0 +1,118 @@
+<!doctype html>
+<html lang="en" data-theme="ocean">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Graph lab · Once</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600;700&family=Geist+Mono:wght@400;500&display=swap">
+<link rel="stylesheet" href="/tokens.css">
+<link rel="stylesheet" href="/graph.css">
+<style>
+  body { min-height: 100vh; padding: 24px 32px 48px; }
+  h1 { margin: 0 0 4px; font-size: 24px; font-weight: 600; letter-spacing: -0.01em; }
+  .lede { margin: 0 0 20px; color: var(--text-2); max-width: 70ch; }
+  .bar { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; margin: 0 0 20px; }
+  .bar .btn { min-height: 36px; padding: 0 14px; font-size: 13px; }
+  .bar .btn[aria-pressed="true"] { background: var(--btn); color: var(--btn-ink); border-color: transparent; }
+  .step { font-size: 13px; color: var(--text-2); min-width: 22ch; font-variant-numeric: tabular-nums; }
+  .sep { width: 1px; height: 24px; background: var(--line-strong); margin: 0 4px; }
+  .stage { display: grid; grid-template-columns: minmax(0, 1280px) 420px; gap: 24px; align-items: start; }
+  .frame { aspect-ratio: 16 / 10; width: 100%; max-width: 1280px; border-radius: var(--radius-panel); overflow: hidden; }
+  .tile { width: 420px; height: 300px; border-radius: var(--radius-panel); overflow: hidden; }
+  .cap { margin: 8px 4px 0; font-size: 12px; color: var(--text-3); }
+  .only-full body, body.only { padding: 0; }
+  body.only .head, body.only .bar, body.only .tile-col, body.only .cap { display: none; }
+  body.only .stage { display: block; }
+  body.only .frame { width: 100vw; height: 100vh; max-width: none; aspect-ratio: auto; border-radius: 0; }
+  body.only-tile .head, body.only-tile .bar, body.only-tile .full-col, body.only-tile .cap { display: none; }
+  body.only-tile { padding: 0; }
+  body.only-tile .stage { display: block; }
+  @media (max-width: 1780px) { .stage { grid-template-columns: minmax(0, 1fr); } }
+</style>
+</head>
+<body class="atmosphere">
+<div class="head">
+  <h1>Graph lab</h1>
+  <p class="lede">The knowledge graph module, fed with a recorded run of the scripted scenario (<span class="mono">graph-sample.json</span>). Step through growth, pulse the rules or the attack, replay from empty.</p>
+</div>
+<div class="bar" role="toolbar" aria-label="Graph lab controls">
+  <button class="btn" type="button" id="back">Step back</button>
+  <button class="btn" type="button" id="next">Step forward</button>
+  <button class="btn" type="button" id="play">Play growth</button>
+  <span class="step" id="step" aria-live="polite"></span>
+  <span class="sep"></span>
+  <button class="btn" type="button" id="pulse-p">Pulse rules</button>
+  <button class="btn" type="button" id="pulse-i">Pulse attack</button>
+  <button class="btn" type="button" id="replay">Replay (6 s)</button>
+  <span class="sep"></span>
+  <button class="btn" type="button" data-theme-btn="ocean" aria-pressed="true">Ocean</button>
+  <button class="btn" type="button" data-theme-btn="aurora" aria-pressed="false">Aurora</button>
+</div>
+<div class="stage">
+  <div class="full-col"><div class="frame atmosphere glass" id="full"></div><div class="cap">full · 1280 × 800</div></div>
+  <div class="tile-col"><div class="tile glass" id="tile"></div><div class="cap">compact · 420 × 300</div></div>
+</div>
+<script type="module">
+import { mountGraph } from '/graph.js';
+
+const q = new URLSearchParams(location.search);
+if (q.get('theme')) document.documentElement.dataset.theme = q.get('theme');
+if (q.get('only') === 'full') document.body.classList.add('only');
+if (q.get('only') === 'tile') document.body.classList.add('only-tile');
+
+const sample = await fetch('graph-sample.json').then((r) => r.json());
+const states = sample.states.map((s) => ({ graph: s.graph }));
+const full = mountGraph(document.getElementById('full'), { mode: 'full' });
+const tile = mountGraph(document.getElementById('tile'), { mode: 'compact' });
+let i = Number(q.get('step') ?? 0);
+let timer = 0;
+
+const show = (n) => {
+  i = Math.max(0, Math.min(states.length - 1, n));
+  full.update(states[i]);
+  tile.update(states[i]);
+  const g = states[i].graph;
+  document.getElementById('step').textContent = `State ${i + 1} of ${states.length} · ${g.nodes.length} nodes · ${g.edges.length} edges`;
+};
+const stop = () => { clearInterval(timer); timer = 0; document.getElementById('play').textContent = 'Play growth'; };
+const ids = (pred) => states[i].graph.nodes.filter(pred).map((n) => n.id);
+
+document.getElementById('back').onclick = () => { stop(); show(i - 1); };
+document.getElementById('next').onclick = () => { stop(); show(i + 1); };
+document.getElementById('play').onclick = () => {
+  if (timer) return stop();
+  if (i >= states.length - 1) show(0);
+  document.getElementById('play').textContent = 'Pause';
+  timer = setInterval(() => { if (i >= states.length - 1) stop(); else show(i + 1); }, 1400);
+};
+document.getElementById('pulse-p').onclick = () => {
+  const p = ids((n) => n.kind === 'rule' || n.id === 'antibody' || n.id.startsWith('rule-'));
+  full.pulse(p, 'protected');
+  tile.pulse(p, 'protected');
+};
+document.getElementById('pulse-i').onclick = () => {
+  const p = ids((n) => ['attachment', 'host', 'incident'].includes(n.kind) || n.id.startsWith('email-37') || n.id.startsWith('sender-m'));
+  full.pulse(p, 'infected');
+  tile.pulse(p, 'infected');
+};
+document.getElementById('replay').onclick = async (ev) => {
+  stop();
+  show(states.length - 1);
+  const b = ev.currentTarget;
+  b.disabled = true;
+  await Promise.all([full.replay(6000), tile.replay(6000)]);
+  b.disabled = false;
+  document.body.dataset.replayed = String(Number(document.body.dataset.replayed ?? 0) + 1);
+};
+document.querySelectorAll('[data-theme-btn]').forEach((b) => b.addEventListener('click', () => {
+  document.documentElement.dataset.theme = b.dataset.themeBtn;
+  document.querySelectorAll('[data-theme-btn]').forEach((o) => o.setAttribute('aria-pressed', String(o === b)));
+}));
+
+show(i);
+window.lab = { full, tile, show, states };
+</script>
+</body>
+</html>

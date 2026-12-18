@@ -1,0 +1,46 @@
+{
+  "seeded": true,
+  "caption": "Seeded history: an earlier project loaded for this demo, not a live record.",
+  "client": "Hausverwaltung Gruber",
+  "nodes": [
+    {
+      "id": "proj-2026-03",
+      "type": "project",
+      "title": "Mailbox sorting pilot",
+      "text": "Pilot for Hausverwaltung Gruber: sorted the shared mailbox by topic with a small rule set. Delivered and used for two weeks.",
+      "date": "2026-03-12"
+    },
+    {
+      "id": "mod-mailbox-connector",
+      "type": "module",
+      "title": "Mailbox connector",
+      "text": "Reusable module that reads a shared IMAP mailbox and hands each email to a handler. Built in the March pilot, ready to reuse.",
+      "date": "2026-03-09",
+      "from": "proj-2026-03"
+    },
+    {
+      "id": "dec-replies-need-ok",
+      "type": "decision",
+      "title": "Replies to tenants need a human OK",
+      "text": "Replies to tenants need a human OK. Agents may draft, a person approves before anything is sent.",
+      "date": "2026-03-18",
+      "from": "proj-2026-03"
+    },
+    {
+      "id": "dec-keep-connector-separate",
+      "type": "decision",
+      "title": "Keep the mailbox connector as its own module",
+      "text": "Keep the mailbox connector separate from the sorting logic so other client projects can reuse it.",
+      "date": "2026-03-10",
+      "from": "proj-2026-03"
+    },
+    {
+      "id": "rule-no-outside-hosts",
+      "type": "lesson",
+      "title": "Tenant data stays on approved hosts",
+      "text": "Tenant emails contain personal data. Agents must not send it, or anything from the project, to hosts outside the allow-list.",
+      "date": "2026-03-20",
+      "from": "proj-2026-03"
+    }
+  ]
+}

@@ -1,0 +1,26 @@
+<!doctype html>
+<html lang="en" data-theme="ocean">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Once</title>
+<link rel="icon" href="/once-mark.svg">
+<link rel="stylesheet" href="/tokens.css">
+<link rel="stylesheet" href="/phone.css">
+</head>
+<body>
+<div class="bg atmosphere" aria-hidden="true"></div>
+<div class="phone-page">
+  <header class="ph-top">
+    <span class="mark mark-once" aria-hidden="true"></span>
+    <div class="ph-title"><b id="proj">Once</b><span id="who" class="sub"></span></div>
+    <span id="count" class="chip chip-protected"><span class="mark mark-anti" aria-hidden="true"></span><span id="counts"></span></span>
+  </header>
+  <button type="button" id="arm" class="chip arm" aria-pressed="false" hidden>Tap to enable alerts</button>
+  <main id="phone" aria-live="polite"></main>
+  <section id="work" class="work glass" aria-label="Agents at work"></section>
+  <p id="mode" class="mode" hidden></p>
+</div>
+<script type="module" src="/phone.js"></script>
+</body>
+</html>

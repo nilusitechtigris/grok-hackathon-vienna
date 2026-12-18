@@ -29,3 +29,15 @@ jobs:
           node-version: 22
       - name: impeccable detect (annotations, non-blocking)
         run: npx -y impeccable@4.13.16 detect --github docs/ || test $? -eq 2
+
+  provenance:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: built during the hackathon (git history)
+        run: node scripts/provenance.mjs --strict

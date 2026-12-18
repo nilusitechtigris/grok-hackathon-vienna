@@ -1,0 +1,96 @@
+<!doctype html>
+<html lang="en" data-theme="ocean">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Once: Team and rights</title>
+<link rel="icon" href="/once-mark.svg">
+<link rel="stylesheet" href="/tokens.css">
+<link rel="stylesheet" href="/team.css">
+</head>
+<body class="atmosphere">
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <defs>
+    <symbol id="i-monitor" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="12" rx="2"/><path d="M8 20h8M12 16v4"/></symbol>
+    <symbol id="i-phone" viewBox="0 0 24 24"><rect x="7" y="3" width="10" height="18" rx="2.5"/><path d="M11 18h2"/></symbol>
+    <symbol id="i-check" viewBox="0 0 24 24"><path d="m5 12.5 4.5 4.5L19 7.5"/></symbol>
+    <symbol id="i-x" viewBox="0 0 24 24"><path d="m6 6 12 12M18 6 6 18"/></symbol>
+    <symbol id="i-plus" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></symbol>
+    <symbol id="i-lock" viewBox="0 0 24 24"><rect x="5" y="11" width="14" height="9" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></symbol>
+    <symbol id="i-once" viewBox="0 0 64 64"><path d="M43 12.95A22 22 0 1 1 24.48 11.33" fill="none" stroke="currentColor" stroke-width="5" stroke-linecap="round"/><circle cx="24.48" cy="11.33" r="4.5" fill="currentColor"/></symbol>
+    <symbol id="i-antibody" viewBox="0 0 64 64"><g fill="none" stroke="currentColor" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"><path d="M32 58V36M32 36 17 17M32 36l15-19M24 39 12 24M40 39l12-15"/></g><circle cx="14" cy="13" r="3.5" fill="currentColor"/><circle cx="50" cy="13" r="3.5" fill="currentColor"/></symbol>
+  </defs>
+</svg>
+
+<div class="page" data-dir="team">
+  <header class="bar-top">
+    <div class="brand"><svg class="fill"><use href="#i-once"/></svg><strong>Once</strong></div>
+    <span class="vr"></span>
+    <div class="pname-wrap"><h1 id="pname" class="pname">Team and rights</h1><div id="psub" class="psub">Loading the demo workspace</div></div>
+    <nav class="views" aria-label="Pages">
+      <a class="pill" href="/" data-dir="nav:board">Board</a>
+      <a class="pill" href="/team.html" aria-current="page" data-dir="nav:team">Team</a>
+    </nav>
+    <span class="spacer"></span>
+    <label class="as"><span>Viewing as</span><select id="viewer" data-dir="viewer"></select></label>
+    <button type="button" class="btn btn-sm" id="reset" data-dir="reset">Reset demo</button>
+    <button type="button" class="btn btn-primary btn-sm" id="invite-open" data-dir="invite"><svg class="i"><use href="#i-plus"/></svg>Invite person</button>
+  </header>
+
+  <div class="lede">
+    <span class="chip chip-accent" id="banner">Demo workspace · a fictional agency, its clients and people</span>
+    <p>Rights apply to people and to their agents. Antibody checks them before every tool call.</p>
+    <span id="ro" class="chip" hidden></span>
+  </div>
+
+  <section class="clients" aria-labelledby="h-clients">
+    <div class="sh"><h2 id="h-clients">Clients</h2><span id="clients-hint" class="sub">Select a client to see who has access</span></div>
+    <div id="clients" class="strip"></div>
+    <div id="client-detail" class="detail glass" hidden></div>
+  </section>
+
+  <section class="people glass" aria-labelledby="h-people" data-dir="members">
+    <div class="sh"><h2 id="h-people">People and agents</h2><span id="people-sub" class="sub"></span><span class="spacer"></span><button type="button" class="btn btn-quiet" id="clear-filter" hidden>Show everyone</button></div>
+    <div class="tw"><table id="members">
+      <thead><tr><th scope="col">Person</th><th scope="col">Role</th><th scope="col">Where</th><th scope="col">Client access</th><th scope="col">Agent</th><th scope="col">Status</th></tr></thead>
+      <tbody id="rows"></tbody>
+    </table></div>
+  </section>
+
+  <div class="lower">
+    <section class="matrix glass" aria-labelledby="h-matrix" data-dir="matrix">
+      <div class="sh"><h2 id="h-matrix">Rights by role</h2><span id="matrix-sub" class="sub"></span></div>
+      <div class="tw"><table id="mx"></table></div>
+    </section>
+    <section class="audit glass" aria-labelledby="h-audit" data-dir="audit">
+      <div class="sh"><h2 id="h-audit">Audit log</h2><span id="audit-sub" class="sub"></span></div>
+      <ol id="audit" class="log" tabindex="0" aria-label="Audit log, newest first"></ol>
+    </section>
+  </div>
+</div>
+
+<dialog id="invite" class="glass dlg" aria-labelledby="inv-title">
+  <form id="inv-form" method="dialog" novalidate>
+    <h2 id="inv-title">Invite a person</h2>
+    <div id="inv-fields">
+      <label class="f"><span>Email</span><input id="inv-email" type="email" autocomplete="off" placeholder="name@studio.example" required></label>
+      <p id="inv-err" class="err" role="alert" hidden></p>
+      <label class="f"><span>Role</span><select id="inv-role" class="sel"></select></label>
+      <fieldset class="f"><legend>Clients</legend><div id="inv-clients" class="checks"></div></fieldset>
+      <p class="sub">Nothing is sent. The invitation is recorded in this demo only.</p>
+    </div>
+    <div id="inv-done" class="done" hidden>
+      <span class="chip chip-protected"><svg class="i"><use href="#i-check"/></svg>Invitation created</span>
+      <p id="inv-done-text"></p>
+    </div>
+    <div class="btns">
+      <button type="button" class="btn" id="inv-cancel">Cancel</button>
+      <button type="submit" class="btn btn-primary" id="inv-submit" data-dir="invite-create">Create invitation</button>
+    </div>
+  </form>
+</dialog>
+
+<div id="toast" class="toast glass" role="status" aria-live="polite" hidden></div>
+<script type="module" src="/team.js"></script>
+</body>
+</html>

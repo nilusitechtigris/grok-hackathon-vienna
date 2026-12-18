@@ -51,3 +51,13 @@ From [imploa.ai](https://imploa.ai): an AI implementation partner for family bus
 - "The core functionality must be developed during the hackathon. Existing libraries, frameworks, and APIs may be used." ([team1 hub](https://hub.team1.network/events/grok-build-hackathon-vienna-3o0w)). So we prepare research, scripts and tooling, not product code.
 - Teams of up to 4, locked at 12:00. Build 12:00–18:00. Judging 18:00–19:30. Winners and demos 19:30–20:30.
 - Credits on site: all Grok models, Grok Build, Grok Bot, Mazed. "Spend them all."
+
+## Imploa's challenge brief (from the challenge page, 18 Dec)
+
+Summary of the official text, with their words in quotes:
+
+- **Their picture of success:** a small team where each person builds one function with their own agent (their example mixes Grok Build, Claude Code and OpenCode). Every task shows who is on it, which agent, and a status: done, in progress, "needs input", up next. When an agent asks a question, a teammate answers "with one click in the interface, and the agent continues". "Anyone who opens the project sees at a glance who is working on which function, with which agent, and where help is needed."
+- **Their example scenario:** a property manager's shared mailbox: connect the mailbox, sort incoming tenant emails, draft replies from the knowledge base, test with 50 real tenant emails.
+- **Their build tips:** fake it first with a mock agent that emits events, then make it real. "Treat an agent as a stream of events, not as a terminal": status, progress, question and done are enough to start. Show waiting states clearly. Test with two laptops or two browsers side by side.
+- **What a strong demo shows:** two people on two laptops, one shared project, live; an agent asks a question and a teammate answers it from the interface; every task shows who, which agent and live status; at least one real coding agent connected, not only mock data.
+- **Their starter prompt** wasn't captured (the page's code block hadn't loaded). Copy it from the challenge page before relying on it.

@@ -26,3 +26,7 @@ build/
 
 # Agent sandbox hand-off bundles
 .sandbox/
+
+# Narration clips: stand-ins are made with macOS voices (personal-use license); final clips are added deliberately
+app/public/voice/*.mp3
+app/public/voice/*.m4a

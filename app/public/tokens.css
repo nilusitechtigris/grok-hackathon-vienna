@@ -1,0 +1,137 @@
+/* Once v2 design tokens. Link before any page CSS. Themes: <html data-theme="ocean|aurora|graphite">, ocean by default.
+   Story colours keep one meaning each: infected (attack, block), protected (Antibody, rule), live (merged, shipped). */
+
+:root,
+[data-theme="ocean"] {
+  color-scheme: dark;
+  --bg: #060914;
+  --bg-2: #0a1022;
+  --glow-1: 61 106 255;
+  --glow-2: 24 58 168;
+  --panel: rgb(14 20 40 / 0.74);
+  --panel-solid: #0f1529;
+  --card: rgb(255 255 255 / 0.035);
+  --card-hover: rgb(255 255 255 / 0.065);
+  --line: rgb(255 255 255 / 0.08);
+  --line-strong: rgb(255 255 255 / 0.15);
+  --text: #e9edf8;
+  --text-2: #a9b3cc;
+  --text-3: #7f8aa8;
+  --accent: #6d95ff;
+  --accent-ink: #050a1a;
+  --accent-soft: rgb(109 149 255 / 0.14);
+}
+
+[data-theme="aurora"] {
+  --bg: #07060f;
+  --bg-2: #0e0b1d;
+  --glow-1: 139 92 246;
+  --glow-2: 70 34 160;
+  --panel: rgb(20 16 38 / 0.74);
+  --panel-solid: #141026;
+  --accent: #a78bfa;
+  --accent-soft: rgb(167 139 250 / 0.14);
+}
+
+[data-theme="graphite"] {
+  --bg: #0a0b0e;
+  --bg-2: #111317;
+  --glow-1: 148 163 184;
+  --glow-2: 64 76 96;
+  --panel: rgb(22 24 29 / 0.8);
+  --panel-solid: #16181d;
+  --accent: #e6e8ee;
+  --accent-ink: #0a0b0e;
+  --accent-soft: rgb(230 232 238 / 0.1);
+}
+
+:root {
+  --btn: #eef2ff;
+  --btn-ink: #070b18;
+
+  --infected: #ff7a7a;
+  --infected-soft: rgb(255 122 122 / 0.12);
+  --infected-line: rgb(255 122 122 / 0.38);
+  --protected: #45e0b8;
+  --protected-soft: rgb(69 224 184 / 0.12);
+  --protected-line: rgb(69 224 184 / 0.36);
+  --live: #ffcb5c;
+  --live-ink: #1a1203;
+  --live-soft: rgb(255 203 92 / 0.14);
+
+  --radius-panel: 22px;
+  --radius-card: 14px;
+  --radius-pill: 999px;
+  --shadow-float: 0 24px 64px rgb(0 0 0 / 0.45), inset 0 1px 0 rgb(255 255 255 / 0.06);
+  --blur: 18px;
+
+  --font: -apple-system, BlinkMacSystemFont, system-ui, 'Segoe UI', Roboto, sans-serif;
+  --mono: ui-monospace, 'SF Mono', Menlo, Consolas, monospace;
+  --ease: cubic-bezier(0.22, 1, 0.36, 1);
+  --dur: 240ms;
+}
+
+*, *::before, *::after { box-sizing: border-box; }
+
+html { background: var(--bg); color: var(--text); }
+
+body {
+  margin: 0;
+  font: 400 14px/1.45 var(--font);
+  font-feature-settings: 'tnum' 1;
+  -webkit-font-smoothing: antialiased;
+}
+
+.atmosphere {
+  background:
+    radial-gradient(1200px 620px at 50% -12%, rgb(var(--glow-1) / 0.22), transparent 62%),
+    radial-gradient(900px 520px at 105% 112%, rgb(var(--glow-2) / 0.2), transparent 60%),
+    var(--bg);
+}
+
+.glass {
+  background: var(--panel);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-panel);
+  box-shadow: var(--shadow-float);
+  backdrop-filter: blur(var(--blur)) saturate(1.2);
+  -webkit-backdrop-filter: blur(var(--blur)) saturate(1.2);
+}
+
+.mono { font-family: var(--mono); font-size: 0.93em; }
+
+button { font: inherit; color: inherit; }
+
+.btn {
+  display: inline-flex; align-items: center; justify-content: center; gap: 8px;
+  min-height: 40px; padding: 0 16px; border-radius: var(--radius-pill);
+  border: 1px solid var(--line-strong); background: var(--card);
+  font-weight: 500; cursor: pointer;
+  transition: background var(--dur) var(--ease), transform var(--dur) var(--ease);
+}
+.btn:hover { background: var(--card-hover); }
+.btn:active { transform: scale(0.98); }
+.btn-primary { background: var(--btn); color: var(--btn-ink); border-color: transparent; }
+.btn-primary:hover { background: #ffffff; }
+.btn-danger { background: var(--infected); color: #1a0505; border-color: transparent; }
+
+.chip {
+  display: inline-flex; align-items: center; gap: 6px;
+  height: 24px; padding: 0 10px; border-radius: var(--radius-pill);
+  background: var(--card); border: 1px solid var(--line);
+  font-size: 12px; font-weight: 500; color: var(--text-2); white-space: nowrap;
+}
+.chip-infected { background: var(--infected-soft); border-color: var(--infected-line); color: var(--infected); }
+.chip-protected { background: var(--protected-soft); border-color: var(--protected-line); color: var(--protected); }
+.chip-live { background: var(--live); border-color: transparent; color: var(--live-ink); }
+.chip-accent { background: var(--accent-soft); border-color: transparent; color: var(--accent); }
+.chip-ink { background: var(--btn); border-color: transparent; color: var(--btn-ink); }
+
+.dot { width: 8px; height: 8px; border-radius: 50%; background: var(--text-3); flex: none; }
+.dot-on { background: var(--protected); }
+
+:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation-duration: 1ms !important; animation-iteration-count: 1 !important; transition-duration: 1ms !important; }
+}
